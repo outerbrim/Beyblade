@@ -1,4 +1,4 @@
-const APP_VERSION = 9;
+const APP_VERSION = 10;
 /* ================= PARTS DATABASE (Takara Tomy Beyblade X) ================= */
 const BLADES = [
  // [name, type A/D/S/B/'' , line]
@@ -217,7 +217,7 @@ const TYPE_LABEL = {A: 'Attack', D: 'Defence', S: 'Stamina', B: 'Balance'};
 function tags(p) {
   const line = p.cat === 'blade' || p.cat === 'assist' ? (p.line || (p.cat === 'assist' ? 'CX' : '')) : '';
   const code = p.cat !== 'blade' && p.cat !== 'ratchet' ? p.code : '';
-  return `<span class="tags">${p.base ? '<span class="tag">Replica</span>' : ''}${line && !p.base ? `<span class="tag">${esc(line)}</span>` : ''}${code ? `<span class="tag">${esc(code)}</span>` : ''}${p.type ? `<span class="tag ty t-${p.type}">${TYPE_LABEL[p.type]}</span>` : ''}</span>`;
+  return `<span class="tags">${p.cat === 'blade' && fixedR(p.id) ? '<span class="tag">Fixed ratchet</span>' : ''}${p.base ? '<span class="tag">Replica</span>' : ''}${line && !p.base ? `<span class="tag">${esc(line)}</span>` : ''}${code ? `<span class="tag">${esc(code)}</span>` : ''}${p.type ? `<span class="tag ty t-${p.type}">${TYPE_LABEL[p.type]}</span>` : ''}</span>`;
 }
 // Blades first added under their Hasbro name: same id, Takara name kept for the name toggle
 const HB_FIRST = {'Gill Shark':'Shark Gill','Tackle Goat':'Goat Tackle','Knife Shinobi':'Shinobi Knife','Savage Bear':'Bear Scratch','Nether Incendio':'Hells Nether','Valor Bison':'Bison Burrow','Roar Tyranno':'Tyranno Roar'};
@@ -294,7 +294,7 @@ function icon(pid, sz) {
 }
 
 /* ================= STATE + SYNC ================= */
-const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red']};
+const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
 let S = {};
 const CFG = window.BEYX_CONFIG || {};
 const Store = {
@@ -487,7 +487,7 @@ function liveScore() {
   if (!M || (!M.p[0] && !M.p[1] && !M.rounds.length)) return '';
   const st = replay(); const n = i => esc((M.p[i] ? pname(M.p[i]) : 'P' + (i + 1)).split(' ')[0]);
   const [a, b] = sideOrder();
-  return `<button class="livepill" data-a="nav" data-v="score" aria-label="Current match score">${M.done ? '<span class="lp-done">Final</span>' : Cam.recording ? '<i class="lp-rec" aria-label="Recording"></i>' : ''}<span class="lp-n" style="color:var(--p${a + 1})">${n(a)}</span><b class="num">${st.score[a]}</b><span class="muted">–</span><b class="num">${st.score[b]}</b><span class="lp-n" style="color:var(--p${b + 1})">${n(b)}</span></button>`;
+  return `<button class="livepill" data-a="nav" data-v="score" aria-label="Current match score">${M.done ? '<span class="lp-done">Final</span>' : Cam.recording ? '<i class="lp-rec" aria-label="Recording"></i>' : ''}${setsNeed() > 1 ? `<span class="lp-sets num">${st.sets[a]}–${st.sets[b]}</span>` : ''}<span class="lp-n" style="color:var(--p${a + 1})">${n(a)}</span><b class="num">${st.score[a]}</b><span class="muted">–</span><b class="num">${st.score[b]}</b><span class="lp-n" style="color:var(--p${b + 1})">${n(b)}</span></button>`;
 }
 const VIEW_NAME = {tournaments: 'Tournaments', prefs: 'Settings'};
 function renderNav() {
@@ -555,17 +555,23 @@ function freshMatch() {
   const last = s.lastP || ['', ''];
   let pp = [...last].map(id => player(id) ? id : '');
   if (s.me && player(s.me)) { const opp = pp.find(id => id && id !== s.me) || ''; pp = [s.me, opp]; }
-  M = {id: uid(), mode: s.mode || 'casual', p: pp, deck: ['', ''], combo: ['', ''], deckIdx: [0, 0],
+  M = {id: uid(), sets: s.setsOn ? Math.max(2, s.setsToWin || 2) : 1, mode: s.mode || 'casual', p: pp, deck: ['', ''], combo: ['', ''], deckIdx: [0, 0],
        rounds: [], tid: '', started: Date.now(), done: false, ptw: s.pointsToWin, fl: s.faultLimit};
   persistLive();
 }
 function persistLive() { LS.set('bxt-live', M); }
+const setsNeed = () => (M && M.sets > 1) ? M.sets : 1;
 function replay() {
-  const st = {score: [0, 0], faults: [0, 0], deckIdx: [...(M.deckIdx0 || [0, 0])]};
+  const st = {score: [0, 0], faults: [0, 0], deckIdx: [...(M.deckIdx0 || [0, 0])], sets: [0, 0], setLog: [], pts: [0, 0]};
+  const need = setsNeed();
   for (const r of M.rounds) {
     if (r.t === 'fault') { st.faults[r.s]++; continue; }
-    st.score[r.s] += r.pts; st.faults = [0, 0];
+    st.score[r.s] += r.pts; st.pts[r.s] += r.pts; st.faults = [0, 0];
     if (M.mode === 'competitive' && r.t !== 'penalty') st.deckIdx = st.deckIdx.map(i => (i + 1) % 3);
+    if (need > 1 && st.score[r.s] >= M.ptw) {
+      st.sets[r.s]++; st.setLog.push([...st.score]);
+      if (st.sets[r.s] < need) st.score = [0, 0]; // next set starts from 0; the deciding set's score stays on screen
+    }
   }
   return st;
 }
@@ -594,6 +600,7 @@ function vScore() {
       <div class="scoreline"><div class="score">${st.score[i]}</div>
         <div class="wr">${pid ? `<b>${wr.w + wr.l ? wr.rate + '%' : '—'}</b><span class="num">${wr.w}–${wr.l}</span>` : ''}</div></div>
       <div class="pips">${Array.from({length: M.ptw}, (_, k) => `<i class="${k < st.score[i] ? 'on' : ''}"></i>`).join('')}</div>
+      ${setsNeed() > 1 ? `<div class="setdots" aria-label="${st.sets[i]} sets won"><span>Sets</span>${Array.from({length: setsNeed()}, (_, k) => `<i class="${k < st.sets[i] ? 'on' : ''}"></i>`).join('')}</div>` : ''}
       <div class="pts">
         <button class="pt" data-a="pt" data-i="${i}" data-v="spin"${off}><small>SPIN</small><b>+1</b></button>
         <button class="pt" data-a="pt" data-i="${i}" data-v="burst"${off}><small>BURST</small><b>+2</b></button>
@@ -625,7 +632,7 @@ function vScore() {
        <button class="btn sm" data-a="undo"${M.rounds.length ? '' : ' disabled'} aria-label="Undo">${I.undo}<span>Undo</span></button>
        <button class="btn sm ghost" data-a="newmatch">New</button>
      </div></div>
-   <div class="target">First to <b class="num">${M.ptw}</b> · <span class="num">${M.fl}</span> launch errors a round${M.done ? ' · <b style="color:var(--good)">Match saved</b>' : ''}</div>
+   <div class="target">${setsNeed() > 1 ? `Set <b class="num">${Math.min(st.setLog.length + 1, setsNeed() * 2 - 1)}</b> · best of ${setsNeed() * 2 - 1} · ` : ''}First to <b class="num">${M.ptw}</b> · <span class="num">${M.fl}</span> launch errors a round${M.done ? ' · <b style="color:var(--good)">Match saved</b>' : ''}</div>
    ${tsel}${needDeck}${needCombo}
    <div class="arena${S.settings.swapSides ? ' swap' : ''}">${side(0)}${side(1)}</div>
    <button class="launchbar" data-a="countdown"${M.done ? ' disabled' : ''}>${I.timer}<span>3-2-1 Go Shoot</span></button>
@@ -659,14 +666,18 @@ function fault(i) {
 function vib(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
 function afterPoint() {
   const st = replay();
-  const w = st.score[0] >= M.ptw ? 0 : st.score[1] >= M.ptw ? 1 : -1;
+  const need = setsNeed();
+  const w = need > 1 ? (st.sets[0] >= need ? 0 : st.sets[1] >= need ? 1 : -1) : (st.score[0] >= M.ptw ? 0 : st.score[1] >= M.ptw ? 1 : -1);
   if (w >= 0) finishMatch(w, st);
+  else if (need > 1 && M.rounds.length && st.setLog.length > (M.lastSets || 0)) { const sl = st.setLog[st.setLog.length - 1]; toast(`Set ${st.setLog.length} to ${pname(M.p[sl[0] > sl[1] ? 0 : 1])}, ${sl[0]}–${sl[1]}. Sets ${st.sets[0]}–${st.sets[1]}`); beep(988, .15); }
+  if (M && !M.done) M.lastSets = st.setLog.length;
   persistLive(); render();
 }
 function finishMatch(w, st) {
   M.done = true;
-  const m = {kind: 'match', id: M.id, mode: M.mode, p: M.p, names: M.p.map(pname), deck: M.deck, rounds: M.rounds, score: st.score, winner: w,
-             ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', date: M.started, ended: Date.now()};
+  const sets = setsNeed() > 1;
+  const m = {kind: 'match', id: M.id, mode: M.mode, p: M.p, names: M.p.map(pname), deck: M.deck, rounds: M.rounds, score: sets ? st.sets : st.score, winner: w,
+             pts: st.pts, ...(sets ? {sets: M.sets, setScores: st.setLog} : {}), ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', date: M.started, ended: Date.now()};
   Store.put('match_' + M.id, m);
   saveSettings({lastP: M.p});
   const recLive = Cam.recording;
@@ -678,7 +689,8 @@ function finishMatch(w, st) {
     $('#layer').innerHTML = `<div class="overlay" data-a="win-close"><div class="winbox" role="dialog" aria-label="Match result">
       <div class="eyebrow">${M.mode === 'competitive' ? 'Competitive' : 'Casual'} · ${m.tid ? esc(S.tourneys.find(t => t.id === m.tid)?.name || '') : 'Match saved'}</div>
       <h2 style="font-size:1.6rem;color:var(${w ? '--p2' : '--p1'})">${esc(pname(M.p[w]))} wins</h2>
-      <div class="big num">${st.score[0]} – ${st.score[1]}</div>
+      <div class="big num">${sets ? `${st.sets[0]} – ${st.sets[1]}` : `${st.score[0]} – ${st.score[1]}`}</div>
+      ${sets ? `<div class="muted num">${st.setLog.map((s, k) => `Set ${k + 1}: ${s[0]}–${s[1]}`).join(' · ')}</div>` : ''}
       <div class="muted">${esc(pname(M.p[w]))} is now ${wr.w}–${wr.l} (${wr.rate}%) in ${M.mode} games${clips ? ` · <span class="reccount">${clips} clip${clips > 1 ? 's' : ''} saved with this match</span>` : ''}</div>
       <div class="row" style="justify-content:center"><button class="btn primary" data-a="rematch">Rematch</button><button class="btn" data-a="win-close">Close</button></div>
     </div></div>`;
@@ -802,14 +814,16 @@ function vBuild() {
     <div class="seg" role="group"><button data-a="btab" data-v="combos" aria-pressed="${buildTab === 'combos'}">Combos</button><button data-a="btab" data-v="decks" aria-pressed="${buildTab === 'decks'}">Decks</button></div></div>` +
     (buildTab === 'combos' ? vCombos() : vDecks());
 }
+const fixedR = bid => !!bid && (S.settings.fixedRatchet || []).includes(bid);
 function isCX(bid) { return P[bid]?.line === 'CX'; }
 function vCombos() {
   const slot = (cat, label, dis) => {
     const v = draft[cat];
     return `<button class="slot${v ? ' filled' : ''}${dis ? ' dis' : ''}" data-a="${dis ? '' : 'pickpart'}" data-v="${cat}" ${dis ? 'aria-disabled="true"' : ''}>
-      <span class="lbl">${label}</span>${v ? icon(v) : `<div class="pi" style="--sz:72px;border-style:dashed">${I.plus}</div>`}<span class="val">${v ? esc(pn(v)) : dis ? 'CX blades only' : 'Choose'}</span></button>`;
+      <span class="lbl">${label}</span>${v ? icon(v) : `<div class="pi" style="--sz:72px;border-style:dashed">${I.plus}</div>`}<span class="val">${v ? esc(pn(v)) : dis ? (cat === 'assist' ? 'CX blades only' : 'Built in') : cat === 'ratchet' ? 'Optional' : 'Choose'}</span></button>`;
   };
-  const ok = draft.blade && draft.bit && (draft.ratchet || draft.bit === 'bit:Tr');
+  const ok = draft.blade && draft.bit;
+  const noR = draft.bit === 'bit:Tr' || fixedR(draft.blade);
   const name = draft.blade ? comboLabel(draft) : 'New combo';
   const list = S.combos.length ? `<div class="clist">${S.combos.map(c => {
       const st = comboStats()[c.id];
@@ -819,7 +833,8 @@ function vCombos() {
   return `<div class="card" style="display:flex;flex-direction:column;gap:14px">
       <div class="row" style="justify-content:space-between"><div><div class="eyebrow">${draft.editing ? 'Editing combo' : 'Combo builder'}</div><div class="comboname">${esc(name)}</div></div>
       <div class="row">${S.settings.showRandom !== false ? `<button class="btn" data-a="randomise">${I.dice}Randomise</button>` : ''}${draft.blade ? `<button class="btn" data-a="draftstats">Ratings</button>` : ''}${draft.blade || draft.editing ? `<button class="btn ghost" data-a="cleardraft">Clear</button>` : ''}<button class="btn primary" data-a="savecombo"${ok ? '' : ' disabled'}>${draft.editing ? 'Save changes' : 'Save combo'}</button></div></div>
-      <div class="slots">${slot('blade', 'Blade')}${slot('assist', 'Assist', !isCX(draft.blade))}${slot('ratchet', 'Ratchet', draft.bit === 'bit:Tr')}${slot('bit', 'Bit')}</div>
+      <div class="slots">${slot('blade', 'Blade')}${slot('assist', 'Assist', !isCX(draft.blade))}${slot('ratchet', 'Ratchet', noR)}${slot('bit', 'Bit')}</div>
+      ${draft.blade && !noR && !draft.ratchet ? `<div class="note">No ratchet picked. That's fine for blades with a built-in ratchet. <button class="btn sm" data-a="markfixed" data-v="${draft.blade}">${esc(pn(draft.blade))} has a built-in ratchet</button></div>` : ''}
       <div class="muted" style="font-size:.85rem">Parts you own show first. Turn on “Show every part” in the picker to use anything in the database.</div>
     </div>
     <div class="head"><h2>Your combos <span class="muted num">${S.combos.length}</span></h2></div>${list}`;
@@ -992,9 +1007,11 @@ function spinAll() {
   const t = {};
   for (const c of REEL_CATS) t[c] = RZ.lock[c] ? RZ.cur[c] : (RZ.pools[c].ids.length ? pick(RZ.pools[c].ids) : '');
   if (!isCX(t.blade)) t.assist = '';
+  if (fixedR(t.blade) || t.bit === 'bit:Tr') t.ratchet = '';
   else if (!t.assist) t.assist = pick(RZ.pools.assist.ids) || '';
   REEL_CATS.forEach((c, k) => {
     if (RZ.lock[c] && !(c === 'assist' && !isCX(t.blade))) return;
+    if (c === 'ratchet' && !t.ratchet) { const s = $('#strip-ratchet'); s.style.transition = 'none'; s.style.transform = 'translateY(0)'; s.innerHTML = reelItem(''); RZ.cur.ratchet = ''; return; }
     if (c === 'assist' && !t.assist) { const s = $('#strip-assist'); s.style.transition = 'none'; s.style.transform = 'translateY(0)'; s.innerHTML = reelItem(''); RZ.cur.assist = ''; return; }
     spinReel(c, t[c], 1300 + k * 350 + Math.random() * 200);
   });
@@ -1065,6 +1082,7 @@ function partDetail(pid) {
   const inSets = SETS_X.filter(s => s.combos.some(c => comboParts(c).includes(pid)));
   openSheet(dn(p), `<div class="row" style="flex-wrap:nowrap">${icon(pid, 96)}<div style="min-width:0"><div class="eyebrow">${CAT_LABEL[p.cat]}${p.line ? ' · ' + esc(p.line) : ''}</div>
       <h2>${esc(dn(p))}</h2><div style="margin:4px 0">${tags(p)}</div><div class="muted">${p.alt ? `${S.settings.naming === 'takara' ? 'Hasbro' : 'Takara Tomy'} name: ${esc(S.settings.naming === 'takara' ? p.alt : p.name)}` : ''}</div></div></div>
+    ${p.cat === 'blade' ? `<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:180px"><b>Built-in ratchet</b><div class="muted" style="font-size:.84rem">Turn on for blades like the Infinity line, where the ratchet can't be swapped. Combos then skip the ratchet.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="fixedr" data-v="${pid}"${fixedR(pid) ? ' checked' : ''}> On</label></div>` : ''}
     ${p.cat === 'ratchet' ? '' : `<div><div class="eyebrow" style="margin-bottom:6px">Type</div><div class="seg typeseg" role="group" aria-label="Type" style="flex-wrap:wrap">${[['A', 'Attack'], ['D', 'Defence'], ['S', 'Stamina'], ['B', 'Balance'], ['', 'Not set']].map(([k, l]) => `<button class="t-${k || 'U'}" data-a="settype" data-v="${pid}" data-t="${k}" aria-pressed="${(p.type || '') === k}">${l}</button>`).join('')}</div></div>`}
     <div class="row" style="justify-content:space-between"><div><b>Owned: <span class="num">${S.counts[pid] || 0}</span></b><div class="muted" style="font-size:.85rem">${Math.max(0, fromSets)} from sets · ${S.coll.extra[pid] || 0} loose</div></div>
       <div class="stepper on"><button data-a="extra-" data-v="${pid}" aria-label="Remove one loose">−</button><span class="num">${S.coll.extra[pid] || 0}</span><button data-a="extra+" data-v="${pid}" aria-label="Add one loose">+</button></div></div>
@@ -1245,7 +1263,7 @@ function vInsights() {
   const pRows = {}, fin = {spin: 0, burst: 0, over: 0, xtreme: 0, penalty: 0}, cRows = {}, partRows = {};
   let rounds = 0;
   for (const m of ms) {
-    m.p.forEach((pid, i) => { const o = pRows[pid] = pRows[pid] || {pid, name: m.names?.[i] || pname(pid), m: 0, w: 0, pf: 0, pa: 0, x: 0}; o.m++; if (m.winner === i) o.w++; o.pf += m.score[i]; o.pa += m.score[1 - i]; });
+    m.p.forEach((pid, i) => { const o = pRows[pid] = pRows[pid] || {pid, name: m.names?.[i] || pname(pid), m: 0, w: 0, pf: 0, pa: 0, x: 0}; o.m++; if (m.winner === i) o.w++; o.pf += (m.pts || m.score)[i]; o.pa += (m.pts || m.score)[1 - i]; });
     for (const r of m.rounds) {
       if (r.t === 'fault') continue; rounds++;
       if (!insPlayer || m.p[r.s] === insPlayer) fin[r.t] += r.pts;
@@ -1262,7 +1280,7 @@ function vInsights() {
   const tiles = [
     ['Matches', ms.length],
     [insPlayer ? 'Win rate' : 'Rounds', insPlayer ? (pr ? pct(pr.w, pr.m) + '%' : '—') : rounds],
-    [insPlayer ? 'Record' : 'Avg points / match', insPlayer ? (pr ? `${pr.w}–${pr.m - pr.w}` : '—') : (ms.length ? (ms.reduce((a, m) => a + m.score[0] + m.score[1], 0) / ms.length).toFixed(1) : '—')],
+    [insPlayer ? 'Record' : 'Avg points / match', insPlayer ? (pr ? `${pr.w}–${pr.m - pr.w}` : '—') : (ms.length ? (ms.reduce((a, m) => a + (m.pts || m.score)[0] + (m.pts || m.score)[1], 0) / ms.length).toFixed(1) : '—')],
     ['Xtreme share', finTotal ? pct(fin.xtreme, finTotal) + '%' : '—'],
   ];
   const fc = finishColors();
@@ -1293,8 +1311,8 @@ function matchList(ms) {
   return `<div class="mlist">${ms.map(m => {
     const n = m.names || m.p.map(pname); const clips = S.clips.filter(c => c.matchId === m.id).length;
     const t = m.tid ? S.tourneys.find(x => x.id === m.tid) : null;
-    return `<div class="mrow"><div class="minfo"><div class="mtop"><b style="color:var(${m.winner === 0 ? '--p1' : '--muted'})">${esc(n[0])}</b><span class="num mscore">${m.score[0]}–${m.score[1]}</span><b style="color:var(${m.winner === 1 ? '--p2' : '--muted'})">${esc(n[1])}</b></div>
-      <div class="muted msub">${fmtDate(m.date)} · ${fmtTime(m.date)} · ${m.mode}${t ? ' · ' + esc(t.name) : ''}</div></div>
+    return `<div class="mrow"><div class="minfo"><div class="mtop"><b style="color:var(${m.winner === 0 ? '--p1' : '--muted'})">${esc(n[0])}</b><span class="num mscore" title="${m.sets ? (m.setScores || []).map(s => s.join('–')).join(', ') : ''}">${m.sets ? '<small>Sets </small>' : ''}${m.score[0]}–${m.score[1]}</span><b style="color:var(${m.winner === 1 ? '--p2' : '--muted'})">${esc(n[1])}</b></div>
+      <div class="muted msub">${m.sets ? (m.setScores || []).map(s => s.join('–')).join(', ') + ' · ' : ''}${fmtDate(m.date)} · ${fmtTime(m.date)} · ${m.mode}${t ? ' · ' + esc(t.name) : ''}</div></div>
       ${clips ? `<button class="iconbtn sm" data-a="matchclips" data-v="${m.id}" aria-label="Watch ${clips} clips">${I.video}</button>` : ''}
       <button class="iconbtn sm del" data-a="delmatch" data-v="${m.id}" aria-label="Delete match">${I.trash}</button></div>`; }).join('')}</div>`;
 }
@@ -1314,7 +1332,7 @@ function vTourneys() {
 }
 function standings(ms) {
   const r = {};
-  for (const m of ms) m.p.forEach((pid, i) => { const o = r[pid] = r[pid] || {pid, name: m.names?.[i] || pname(pid), w: 0, l: 0, pf: 0, pa: 0}; m.winner === i ? o.w++ : o.l++; o.pf += m.score[i]; o.pa += m.score[1 - i]; });
+  for (const m of ms) m.p.forEach((pid, i) => { const o = r[pid] = r[pid] || {pid, name: m.names?.[i] || pname(pid), w: 0, l: 0, pf: 0, pa: 0}; m.winner === i ? o.w++ : o.l++; o.pf += (m.pts || m.score)[i]; o.pa += (m.pts || m.score)[1 - i]; });
   return Object.values(r).sort((a, b) => b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa));
 }
 function vTourney(t) {
@@ -1348,7 +1366,7 @@ function playerForm(p, assignSide) {
 function playerProfile(pid) {
   const p = player(pid); if (!p) return;
   const ms = S.matches.filter(m => m.p.includes(pid));
-  const block = mode => { const r = recordWin(pid, mode); const mm = ms.filter(m => m.mode === mode); let pf = 0, pa = 0; mm.forEach(m => { const i = m.p.indexOf(pid); pf += m.score[i]; pa += m.score[1 - i]; });
+  const block = mode => { const r = recordWin(pid, mode); const mm = ms.filter(m => m.mode === mode); let pf = 0, pa = 0; mm.forEach(m => { const i = m.p.indexOf(pid); pf += (m.pts || m.score)[i]; pa += (m.pts || m.score)[1 - i]; });
     return `<div class="card tile"><span class="eyebrow">${mode}</span><span class="v num">${r.w + r.l ? r.rate + '%' : '—'}</span><span class="k num">${r.w}–${r.l} · ${pf} pts for, ${pa} against</span></div>`; };
   const fav = {}; ms.forEach(m => { const i = m.p.indexOf(pid); m.rounds.forEach(r => { const c = r.c?.[i]; if (c) { const o = fav[c.id] = fav[c.id] || {label: c.label, n: 0, w: 0}; o.n++; if (r.s === i) o.w++; } }); });
   const favs = Object.values(fav).sort((a, b) => b.n - a.n).slice(0, 5);
@@ -1473,6 +1491,8 @@ function vPrefs() {
        <select id="meSel" data-ch="me"><option value="">Not set</option>${S.players.map(p => `<option value="${p.id}"${p.id === s.me ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
      <div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Swap sides on the scorer</b><div class="muted" style="font-size:.86rem">Show Player 2 on the left, to match where you're standing at the stadium.</div></div><label class="row" style="gap:6px"><input type="checkbox" id="swapSides" data-ch="swapsides"${s.swapSides ? ' checked' : ''}> On</label></div>
      <div class="row" style="justify-content:space-between"><div><b>Points to win</b><div class="muted" style="font-size:.86rem">A match ends when a player reaches this score. Standard is 4.</div></div>${step('pointsToWin', 1, 12)}</div>
+     <div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Play in sets</b><div class="muted" style="font-size:.86rem">Each set is first to ${s.pointsToWin} points; win enough sets to take the match.</div></div><label class="row" style="gap:6px"><input type="checkbox" id="setsOn" data-ch="tog" data-v="setsOn"${s.setsOn ? ' checked' : ''}> On</label></div>
+     ${s.setsOn ? `<div class="row" style="justify-content:space-between"><div><b>Sets to win</b><div class="muted" style="font-size:.86rem">Best of ${s.setsToWin * 2 - 1}.</div></div>${step('setsToWin', 2, 5)}</div>` : ''}
      <div class="row" style="justify-content:space-between"><div><b>Launch error limit</b><div class="muted" style="font-size:.86rem">Faults allowed per round before the opponent gets +1.</div></div>${step('faultLimit', 1, 5)}</div>
      <div class="row" style="justify-content:space-between"><div><b>Blade names</b><div class="muted" style="font-size:.86rem">Hasbro (Sword Dran) or Takara Tomy (Dran Sword). Same parts either way.</div></div>${namingSeg()}</div>
      <div class="row" style="justify-content:space-between"><div><b>Countdown sound</b><div class="muted" style="font-size:.86rem">Beeps for 3, 2, 1, Go Shoot and match point.</div></div><label class="row" style="gap:6px"><input type="checkbox" id="snd" data-ch="sound"${s.sound ? ' checked' : ''}> On</label></div>
@@ -1524,7 +1544,7 @@ document.addEventListener('click', async e => {
     // build
     case 'btab': buildTab = v; location.hash = 'build'; render(); break;
     case 'pickpart': openPicker(v); break;
-    case 'choosepart': draft[pickCat] = v; if (pickCat === 'blade' && !isCX(v)) draft.assist = ''; if (pickCat === 'bit' && v === 'bit:Tr') draft.ratchet = ''; closeSheet(); render(); break;
+    case 'choosepart': draft[pickCat] = v; if (pickCat === 'blade' && !isCX(v)) draft.assist = ''; if (pickCat === 'blade' && fixedR(v)) draft.ratchet = ''; if (pickCat === 'bit' && v === 'bit:Tr') draft.ratchet = ''; closeSheet(); render(); break;
     case 'cleardraft': draft = {blade: '', assist: '', ratchet: '', bit: '', editing: ''}; render(); break;
     case 'savecombo': { const id = draft.editing || uid(); const old = combo(id); Store.put('combo_' + id, {kind: 'combo', id, blade: draft.blade, assist: draft.assist, ratchet: draft.ratchet, bit: draft.bit, created: old?.created || Date.now()}); toast(draft.editing ? 'Combo updated' : 'Combo saved'); draft = {blade: '', assist: '', ratchet: '', bit: '', editing: ''}; render(); break; }
     case 'editcombo': { const c = combo(v); draft = {blade: c.blade, assist: c.assist, ratchet: c.ratchet, bit: c.bit, editing: c.id}; window.scrollTo(0, 0); render(); break; }
@@ -1538,6 +1558,7 @@ document.addEventListener('click', async e => {
     case 'ctab': collTab = v; render(); break;
     case 'setline': setLine = v; render(); break;
     case 'owned': ownedOnly = !ownedOnly; render(); break;
+    case 'markfixed': case 'togfixed': { const f = new Set(S.settings.fixedRatchet || []); if (a === 'markfixed' || !f.has(v)) f.add(v); else f.delete(v); saveSettings({fixedRatchet: [...f]}); if (f.has(v) && draft.blade === v) draft.ratchet = ''; if ($('#sheetBody')) partDetail(v); render(); toast(f.has(v) ? pn(v) + ' saved as having a built-in ratchet' : pn(v) + ' takes a separate ratchet again'); break; }
     case 'pcolor': { const cols = [...(S.settings.colors || ['blue', 'red'])]; const o = 1 - i; if (cols[o] === v) cols[o] = cols[i]; cols[i] = v; saveSettings({colors: cols}); render(); break; }
     case 'pkind': partKind = v; render(); break;
     case 'combostats': comboSheet(combo(v)); break;
@@ -1612,7 +1633,7 @@ document.addEventListener('click', async e => {
     case 'speed': { const pv = $('#pv'); if (pv) pv.playbackRate = +v; document.querySelectorAll('#spd button').forEach(b => b.setAttribute('aria-pressed', b === el)); break; }
     case 'frame': { const pv = $('#pv'); if (!pv) break; pv.pause(); const fps = +($('#clipfps')?.value || 30); pv.currentTime = Math.max(0, pv.currentTime + (+v) / fps); break; }
     // prefs
-    case 'pref+': case 'pref-': { const n = S.settings[v] + (a === 'pref+' ? 1 : -1); if (n < (a === 'pref-' ? i : -Infinity) || n > (a === 'pref+' ? i : Infinity)) return; saveSettings({[v]: n}); if (M && !M.rounds.length) { M.ptw = S.settings.pointsToWin; M.fl = S.settings.faultLimit; persistLive(); } render(); break; }
+    case 'pref+': case 'pref-': { const n = S.settings[v] + (a === 'pref+' ? 1 : -1); if (n < (a === 'pref-' ? i : -Infinity) || n > (a === 'pref+' ? i : Infinity)) return; saveSettings({[v]: n}); if (M && !M.rounds.length) { M.ptw = S.settings.pointsToWin; M.fl = S.settings.faultLimit; M.sets = S.settings.setsOn ? S.settings.setsToWin : 1; persistLive(); } render(); break; }
     case 'exportdata': { const r = await shareOrDownload(new Blob([JSON.stringify(Store.docs, null, 1)], {type: 'application/json'}), `beyx-backup-${new Date().toISOString().slice(0, 10)}.json`, 'Beyblade X backup'); if (r !== 'cancelled') toast('Backup saved'); break; }
     case 'importdata': $('#backupIn').value = ''; $('#backupIn').click(); break;
     case 'signin': Store.signIn(); break;
@@ -1636,7 +1657,8 @@ document.addEventListener('change', e => {
   if (ch === 'insplayer') { insPlayer = el.value; insShowAll = false; render(); }
   if (ch === 'sound') saveSettings({sound: el.checked});
   if (ch === 'autorec') saveSettings({recOn321: el.checked});
-  if (ch === 'tog') { saveSettings({[el.dataset.v]: el.checked}); if (el.dataset.v === 'personalOnly') { insPlayer = null; } render(); }
+  if (ch === 'fixedr') { const f = new Set(S.settings.fixedRatchet || []); el.checked ? f.add(el.dataset.v) : f.delete(el.dataset.v); saveSettings({fixedRatchet: [...f]}); render(); }
+  if (ch === 'tog') { saveSettings({[el.dataset.v]: el.checked}); if (el.dataset.v === 'setsOn' && M && !M.rounds.length) { M.sets = el.checked ? S.settings.setsToWin : 1; persistLive(); } if (el.dataset.v === 'personalOnly') { insPlayer = null; } render(); }
   if (ch === 'stat') { /* handled on save */ }
   if (ch === 'me') { saveSettings({me: el.value}); if (M && !M.rounds.length && el.value) { M.p[0] = el.value; if (M.p[1] === el.value) M.p[1] = ''; persistLive(); } render(); }
   if (ch === 'swapsides') { saveSettings({swapSides: el.checked}); render(); }
