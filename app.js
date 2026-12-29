@@ -544,7 +544,7 @@ function icon(pid, sz) {
 }
 
 /* ================= STATE + SYNC ================= */
-const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', brand: 'hasbro', camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
+const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', brand: 'hasbro', beyOrder: 'cycle', hideOrders: true, allowCombo: false, camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
 let S = {};
 const CFG = window.BEYX_CONFIG || {};
 // Sync works like the X-Wing dashboard: Netlify functions sign in with Discord and keep each saved item
@@ -799,6 +799,7 @@ function routeFromHash() { const h = location.hash.slice(1); view = VIEWS.some(v
 let menuOpen = false, slideDir = 0;
 const sideOrder = () => S.settings.swapSides ? [1, 0] : [0, 1];
 function liveScore() {
+  if (Live.on && Live.view) { const v = Live.view; const n = i => esc((v.players[i]?.name || 'P' + (i + 1)).split(' ')[0]); return `<button class="livepill" data-a="nav" data-v="score" aria-label="Live match score">${v.done ? '<span class="lp-done">Final</span>' : '<i class="lvdot"></i>'}<span class="lp-n" style="color:var(--p1)">${n(0)}</span><b class="num">${v.st.score[0]}</b><span class="muted">–</span><b class="num">${v.st.score[1]}</b><span class="lp-n" style="color:var(--p2)">${n(1)}</span></button>`; }
   if (!M || (!M.p[0] && !M.p[1] && !M.rounds.length)) return '';
   const st = replay(); const n = i => esc((M.p[i] ? pname(M.p[i]) : 'P' + (i + 1)).split(' ')[0]);
   const [a, b] = sideOrder();
@@ -870,9 +871,18 @@ function freshMatch() {
   const last = s.lastP || ['', ''];
   let pp = [...last].map(id => player(id) ? id : '');
   if (s.me && player(s.me)) { const opp = pp.find(id => id && id !== s.me) || ''; pp = [s.me, opp]; }
-  M = {id: uid(), sets: s.setsOn ? Math.max(2, s.setsToWin || 2) : 1, mode: s.mode || 'casual', p: pp, deck: ['', ''], combo: ['', ''], deckIdx: [0, 0],
+  M = {id: uid(), sets: s.setsOn ? Math.max(2, s.setsToWin || 2) : 1, mode: s.mode || 'casual', p: pp, deck: ['', ''], combo: ['', ''],
+       lu: [emptyLU(), emptyLU()], om: ['cycle', 'fixed', 'pick'].includes(s.beyOrder) ? s.beyOrder : 'cycle', hide: s.hideOrders !== false,
        rounds: [], tid: '', started: Date.now(), done: false, ptw: s.pointsToWin, fl: s.faultLimit};
   persistLive();
+}
+// Start a new match with the same players' lineups (decks kept, orders cleared)
+function freshFrom(keep, withPlayers) {
+  freshMatch();
+  if (withPlayers) M.p = [...keep.p];
+  M.tid = keep.tid;
+  M.lu = (keep.lu || [emptyLU(), emptyLU()]).map(l => ({...emptyLU(), kind: l.kind, deck: l.deck, name: l.name, combos: [...(l.combos || [])]}));
+  syncDeckField(); persistLive();
 }
 function persistLive() { LS.set('bxt-live', M); }
 const setsNeed = () => (M && M.sets > 1) ? M.sets : 1;
@@ -883,7 +893,6 @@ function replay() {
     if (r.t === 'fault') { st.faults[r.s]++; continue; }
     if (r.t === 'minus') { st.score[r.s] = Math.max(0, st.score[r.s] - 1); st.pts[r.s] = Math.max(0, st.pts[r.s] - 1); continue; }
     st.score[r.s] += r.pts; st.pts[r.s] += r.pts; st.faults = [0, 0];
-    if (M.mode === 'competitive' && r.t !== 'penalty') st.deckIdx = st.deckIdx.map(i => (i + 1) % 3);
     if (need > 1 && st.score[r.s] >= M.ptw) {
       st.sets[r.s]++; st.setLog.push([...st.score]);
       if (st.sets[r.s] < need) st.score = [0, 0]; // next set starts from 0; the deciding set's score stays on screen
@@ -891,9 +900,315 @@ function replay() {
   }
   return st;
 }
-function liveCombo(i, st) {
-  if (M.mode === 'competitive') { const d = deck(M.deck[i]); if (!d) return null; return combo(d.combos[(st || replay()).deckIdx[i]]) || null; }
-  return combo(M.combo[i]) || null;
+/* ---- Lineups: which deck each player brought, and the order they play it in ----
+   kind: ''        not chosen yet
+         'deck'    a saved deck            (combos = its 3 combos)
+         'quick'   a one-off Quick deck    (combos + optional name, not saved)
+         'combo'   a single combo          (only when "Allow single combos" is on)
+         'none'    Untracked: don't record this player's beys
+   Orders: om 'cycle' = set an order, reshuffle after every 3 rounds; 'fixed' = set once; 'pick' = tap the bey each round.
+   orders[c] is the order for cycle c (rounds 3c+1 … 3c+3). Launch-error penalty points don't count as rounds. */
+function emptyLU() { return {kind: '', deck: '', name: '', combos: [], orders: [], pick: ''}; }
+function ensureLU() {
+  if (!M || M.lu) return;
+  // a match saved by the previous version: carry its decks / combos over
+  M.om = 'fixed'; M.hide = false;
+  M.lu = [0, 1].map(i => {
+    const d = deck(M.deck?.[i]);
+    if (d) { const k = (M.deckIdx0 || [0, 0])[i] || 0; const cs = [...d.combos]; return {...emptyLU(), kind: 'deck', deck: d.id, combos: cs, orders: [[...cs.slice(k), ...cs.slice(0, k)]]}; }
+    if (M.combo?.[i] && combo(M.combo[i])) return {...emptyLU(), kind: 'combo', combos: [M.combo[i]]};
+    return emptyLU();
+  });
+}
+const isDeckLU = l => l.kind === 'deck' || l.kind === 'quick';
+function realRounds() { return M.rounds.filter(r => r.t !== 'fault' && r.t !== 'minus' && r.t !== 'penalty').length; }
+function cyclePos() { const r = realRounds(); return {r, c: Math.floor(r / 3), pos: r % 3}; }
+function orderNow(i) { const l = M.lu[i]; if (!isDeckLU(l) || M.om === 'pick') return null; const {c} = cyclePos(); return M.om === 'fixed' ? l.orders[0] || null : l.orders[c] || null; }
+function liveCombo(i) {
+  ensureLU(); const l = M.lu[i];
+  if (l.kind === 'combo') return combo(l.combos[0]) || null;
+  if (!isDeckLU(l)) return null;
+  if (M.om === 'pick') return combo(l.pick) || null;
+  const o = orderNow(i); return o ? combo(o[cyclePos().pos]) || null : null;
+}
+// What still has to happen before the next round can be scored, for player i ('' when ready)
+function luNeeds(i) {
+  ensureLU(); const l = M.lu[i];
+  if (!l.kind) return 'deck';
+  if (l.kind === 'combo') return l.combos[0] && combo(l.combos[0]) ? '' : 'deck';
+  if (!isDeckLU(l)) return '';
+  if (M.om === 'pick') return l.pick ? '' : 'pick';
+  if (!l.orders[0]) return 'order';
+  if (M.om === 'cycle' && !orderNow(i)) return 'reshuffle';
+  return '';
+}
+function luName(i) { const l = M.lu[i]; return l.kind === 'deck' ? (deck(l.deck)?.name || 'Deck') : l.kind === 'quick' ? (l.name || 'Quick deck') : l.kind === 'combo' ? 'Single combo' : l.kind === 'none' ? 'Untracked' : ''; }
+function syncDeckField() { M.deck = M.lu.map(l => l.kind === 'deck' ? l.deck : ''); M.combo = M.lu.map(l => l.kind === 'combo' ? l.combos[0] || '' : ''); }
+function setLU(i, l) { M.lu[i] = {...emptyLU(), ...l}; syncDeckField(); persistLive(); render(); }
+// The 3 cards for a player: past rounds of this cycle face up, the current one face up once both are ready,
+// later ones face down when orders are hidden
+function luCards(i) {
+  const l = M.lu[i], o = orderNow(i); if (!o) return '';
+  const {pos} = cyclePos(); const ready = !luNeeds(0) && !luNeeds(1);
+  return `<div class="lucards">${o.map((cid, k) => {
+    const c = combo(cid); const show = k < pos || (k === pos && ready) || (k > pos && !M.hide);
+    const cls = k < pos ? 'done' : k === pos ? 'now' : 'later';
+    return `<div class="lucard ${cls}${show ? '' : ' hidden'}"><span class="eyebrow num">${k + 1}</span>${show && c ? `${icon(c.blade, 34)}<small>${esc(comboLabel(c))}</small>` : `<div class="qmark">?</div><small>${k === pos ? 'Locked in' : 'Hidden'}</small>`}</div>`;
+  }).join('')}</div>`;
+}
+function luSelect(i) {
+  const pid = M.p[i]; const mine = S.decks.filter(d => pid && d.owner === pid), other = S.decks.filter(d => !(pid && d.owner === pid));
+  const opt = d => `<option value="deck:${d.id}">${esc(d.name)}${d.owner && d.owner !== pid ? ` (${esc(pname(d.owner))})` : ''}</option>`;
+  return `<select data-ch="lineup" data-i="${i}" aria-label="Deck for player ${i + 1}"><option value="">Choose a deck…</option>
+    ${mine.length ? `<optgroup label="${esc(pname(pid))}'s decks">${mine.map(opt).join('')}</optgroup>` : ''}
+    ${other.length ? `<optgroup label="${mine.length ? 'Other decks' : 'Decks'}">${other.map(opt).join('')}</optgroup>` : ''}
+    <optgroup label="Other"><option value="quick">Quick deck…</option><option value="none">Untracked (don't record beys)</option>${S.settings.allowCombo ? '<option value="combo">Single combo…</option>' : ''}</optgroup></select>`;
+}
+// The "Beys in play" column for one player
+function luPanel(i) {
+  ensureLU(); const l = M.lu[i], need = luNeeds(i), started = M.rounds.length > 0 && !M.done;
+  const who = esc(M.p[i] ? pname(M.p[i]) : 'Player ' + (i + 1));
+  if (!l.kind) return luSelect(i);
+  const head = `<div class="luhead"><b>${esc(luName(i))}</b>${started ? '' : `<button class="btn sm ghost" data-a="luchange" data-i="${i}">Change</button>`}</div>`;
+  if (l.kind === 'none') return head + `<div class="muted" style="font-size:.85rem">Beys aren't recorded for ${who}.</div>`;
+  if (l.kind === 'combo') return head + `<select data-ch="combo" data-i="${i}" aria-label="Bey for player ${i + 1}"><option value="">Which bey?</option>${S.combos.map(c => `<option value="${c.id}"${c.id === l.combos[0] ? ' selected' : ''}>${esc(comboLabel(c))}</option>`).join('')}</select>`;
+  if (M.om === 'pick') return head + `<div class="muted" style="font-size:.82rem">Tap the bey ${who} is launching${need ? '' : ''}:</div><div class="combochips">${l.combos.map(cid => { const c = combo(cid); return c ? `<button class="cchip" data-a="lupick" data-i="${i}" data-v="${cid}" aria-pressed="${l.pick === cid}">${icon(c.blade)}<span>${esc(comboLabel(c))}</span></button>` : ''; }).join('')}</div>`;
+  const {pos} = cyclePos();
+  let act = '';
+  if (need === 'order') act = `<button class="btn primary sm" data-a="luorder" data-i="${i}">Set ${who}'s order</button>`;
+  else if (need === 'reshuffle') act = `<div class="row" style="gap:6px"><button class="btn sm" data-a="lukeep" data-i="${i}">Keep order</button><button class="btn primary sm" data-a="luorder" data-i="${i}">Reshuffle</button></div>`;
+  else if (pos === 0 && !M.done && (M.om === 'cycle' || realRounds() === 0)) act = `<button class="btn sm ghost" data-a="luorder" data-i="${i}">Change order</button>`;
+  return head + luCards(i) + act;
+}
+// Banner shown above the scorer when something has to happen before the next round
+function luBanner() {
+  if (M.done) return '';
+  const needs = [0, 1].map(luNeeds);
+  if (!needs[0] && !needs[1]) return '';
+  const {r} = cyclePos();
+  const n = i => esc(M.p[i] ? pname(M.p[i]) : 'Player ' + (i + 1));
+  const msg = needs.includes('reshuffle') ? `Round ${r + 1}: each bey has battled. Reshuffle or keep your order.`
+    : needs.includes('order') ? (M.hide ? 'Each player sets their order in secret. Pass the phone when it asks.' : 'Set each player\'s order of play.')
+    : needs.includes('pick') ? 'Tap the bey each player is launching.' : 'Choose a deck for each player.';
+  return `<div class="lubanner" role="status"><b>${msg}</b><span class="muted">${needs.map((x, i) => x ? `${n(i)}: ${({deck: 'choose a deck', order: 'set order', reshuffle: 'keep or reshuffle', pick: 'pick a bey'})[x]}` : `${n(i)}: ready`).join(' · ')}</span></div>`;
+}
+/* ---- Private order screen (pass the phone) ---- */
+let ORD = null;
+const ordItem = cid => { const c = combo(cid); return c ? {id: cid, label: comboLabel(c), blade: c.blade, parts: comboParts(c)} : null; };
+function openOrder(i) {
+  ensureLU(); const l = M.lu[i]; if (!isDeckLU(l)) return;
+  const {r} = cyclePos();
+  ORD = {i, step: M.hide ? 'cover' : 'pick', picked: [], items: l.combos.map(ordItem).filter(Boolean), who: M.p[i] ? pname(M.p[i]) : 'Player ' + (i + 1), opp: M.p[1 - i] ? pname(M.p[1 - i]) : 'the other player', r};
+  paintOrder();
+}
+function paintOrder() {
+  if (!ORD) { $('#layer').innerHTML = ''; return; }
+  const {step, picked, items, r} = ORD;
+  const who = esc(ORD.who), opp = esc(ORD.opp);
+  const item = id => items.find(x => x.id === id);
+  let body;
+  if (step === 'cover') body = `<div class="eyebrow">Secret order</div><h2 style="font-size:1.5rem">Hand the phone to ${who}</h2>
+      <div class="muted">${opp}, look away. ${who} will set the order their beys battle in${r ? ' for the next 3 rounds' : ''}.</div>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-a="ord-show">I'm ${who}, show my beys</button><button class="btn ghost" data-a="ord-cancel">Cancel</button></div>`;
+  else if (step === 'done') body = `<div class="eyebrow">Order locked</div><h2 style="font-size:1.5rem">Locked in</h2>
+      <div class="muted">Hand the phone back. ${opp} only sees each bey when it's up.</div>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-a="ord-close">Done</button></div>`;
+  else body = `<div class="eyebrow">${who} · ${r ? `rounds ${r + 1}–${r + 3}` : 'order of play'}</div><h2 style="font-size:1.3rem">Tap your beys in the order they'll battle</h2>
+      <div class="ordslots">${[0, 1, 2].map(k => { const c = item(picked[k]); return `<div class="ordslot${c ? ' on' : ''}"><span class="eyebrow num">${k + 1}</span>${c ? `${icon(c.blade, 40)}<small>${esc(c.label)}</small>` : '<small class="muted">—</small>'}</div>`; }).join('')}</div>
+      <div class="clist">${items.map(c => { const k = picked.indexOf(c.id); return `<button class="citem pickable${k >= 0 ? ' sel' : ''}" data-a="ord-tap" data-v="${c.id}"><div class="icons">${c.parts.map(p => icon(p)).join('')}</div><div class="t"><b>${esc(c.label)}</b></div>${k >= 0 ? `<span class="chip on num">${k + 1}</span>` : ''}</button>`; }).join('')}</div>
+      <div class="row" style="justify-content:center"><button class="btn" data-a="ord-random">${I.dice}Shuffle randomly</button><button class="btn ghost" data-a="ord-reset">Reset</button></div>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-a="ord-lock"${picked.length === items.length ? '' : ' disabled'}>Lock in</button><button class="btn ghost" data-a="ord-cancel">Cancel</button></div>`;
+  $('#layer').innerHTML = `<div class="overlay ordlay"><div class="winbox ordbox" role="dialog" aria-label="Set order">${body}</div></div>`;
+}
+function lockOrder() {
+  if (ORD.live) { const order = [...ORD.picked]; ORD = null; $('#layer').innerHTML = ''; Live.act('order', {order}); return; }
+  const {i, picked} = ORD, l = M.lu[i]; const {c, r} = cyclePos();
+  const slot = M.om === 'fixed' ? 0 : c;
+  l.orders = [...l.orders]; l.orders[slot] = [...picked];
+  if (r === 0) l.orders.length = 1; // (re)setting before the match starts
+  persistLive();
+  if (M.hide) { ORD.step = 'done'; paintOrder(); } else { ORD = null; $('#layer').innerHTML = ''; }
+  render();
+}
+/* ================= LIVE MATCHES (two phones) =================
+   One player starts a live match and shares a 5-letter code; the other joins on their own phone.
+   The server (netlify/functions/live.mjs) keeps the match and each player's secret order, and only tells each
+   phone what that player may see. Both phones poll every 1.5 s while the match is on screen. When it ends, each
+   phone saves the match into its own account, with the other player linked by their Discord account. */
+const Live = {
+  code: LS.get('bxt-live-code', ''), view: null, timer: 0, busy: false, saved: LS.get('bxt-live-saved', {}),
+  get on() { return !!this.code; },
+  async call(method, body, qs) {
+    const r = await fetch('/api/live' + (qs || ''), {method, headers: {Authorization: 'Bearer ' + Store.token, ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined});
+    if (r.status === 204) return null;
+    const j = await r.json().catch(() => ({error: 'Server error (' + r.status + ')'}));
+    if (r.status === 401) { toast('Sign in with Discord again'); throw new Error('auth'); }
+    return {ok: r.ok, status: r.status, ...j};
+  },
+  set(v) {
+    if (v && v.closed) { toast('The live match has ended.'); this.end(); return; }
+    const was = this.view; this.view = v;
+    if (v) this.afterUpdate(was);
+    if (view === 'score') render(true);
+  },
+  async start() {
+    if (!Store.user) return toast('Sign in with Discord first');
+    const s = S.settings;
+    const r = await this.call('POST', {op: 'create', set: {ptw: s.pointsToWin, fl: s.faultLimit, sets: s.setsOn ? s.setsToWin : 1, mode: s.mode, om: s.beyOrder || 'cycle'}}).catch(() => null);
+    if (!r?.ok) return toast(r?.error || 'Couldn\'t start a live match');
+    this.code = r.code; LS.set('bxt-live-code', r.code); closeSheet(); this.set(r); this.poll();
+  },
+  async join(code) {
+    if (!Store.user) return toast('Sign in with Discord first');
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 5) return toast('Codes are 5 letters and numbers');
+    const r = await this.call('POST', {op: 'join', code}).catch(() => null);
+    if (!r?.ok) return toast(r?.error || 'Couldn\'t join');
+    this.code = code; LS.set('bxt-live-code', code); closeSheet(); this.set(r); this.poll();
+  },
+  async act(op, extra) {
+    if (!this.view || this.busy) return;
+    this.busy = true;
+    try {
+      const r = await this.call('POST', {code: this.code, op, v: this.view.v, n: this.view.rounds.length, game: this.view.game, ...(extra || {})});
+      if (r.ok) { this.set(r); if (op === 'score' || op === 'fault') vib(30); }
+      else { if (r.view) this.set(r.view); toast(r.error === 'stale' ? 'The other phone scored that first. Check the score.' : r.error || 'That didn\'t work'); }
+    } catch {} finally { this.busy = false; }
+  },
+  async poll() {
+    clearTimeout(this.timer);
+    if (!this.code) return;
+    if (document.visibilityState === 'visible') {
+      try {
+        const r = await this.call('GET', null, `?code=${this.code}&since=${this.view?.v || ''}`);
+        if (r && r.ok !== false && r.code) this.set(r);
+        else if (r && (r.status === 404 || r.status === 403)) { toast(r.error); this.end(); return; }
+      } catch {}
+    }
+    this.timer = setTimeout(() => this.poll(), view === 'score' ? 1500 : 5000);
+  },
+  async leave() {
+    if (this.code) this.call('POST', {code: this.code, op: 'leave'}).catch(() => {});
+    this.end();
+  },
+  end() { clearTimeout(this.timer); this.code = ''; this.view = null; LS.set('bxt-live-code', ''); render(true); },
+  // ---- linking players to this account ----
+  mePlayer() {
+    const uidv = Store.user?.uid;
+    let p = player(S.settings.me) || S.players.find(x => x.discord && x.discord === uidv);
+    if (!p) { p = {kind: 'player', id: uid(), name: Store.user?.name || 'Me', discord: uidv, created: Date.now()}; Store.put('player_' + p.id, p); }
+    else if (!p.discord && uidv) Store.put('player_' + p.id, {...p, discord: uidv});
+    if (S.settings.me !== p.id) saveSettings({me: p.id});
+    return p.id;
+  },
+  oppPlayer(o) {
+    if (!o) return '';
+    let p = S.players.find(x => x.discord === o.uid) || S.players.find(x => !x.discord && x.name.toLowerCase() === String(o.name).toLowerCase());
+    if (!p) { p = {kind: 'player', id: uid(), name: o.name, discord: o.uid, created: Date.now()}; Store.put('player_' + p.id, p); }
+    else if (!p.discord) Store.put('player_' + p.id, {...p, discord: o.uid});
+    return p.id;
+  },
+  // save (or unsave after an undo) the finished match in this account
+  afterUpdate(was) {
+    const v = this.view, id = 'match_live_' + v.code + '_' + v.game;
+    if (v.done && v.players[1] && this.saved[id] !== v.v) {
+      const me = this.mePlayer(), opp = this.oppPlayer(v.players[1 - v.side]);
+      const p = v.side === 0 ? [me, opp] : [opp, me];
+      const sets = v.set.sets > 1;
+      Store.put(id, {kind: 'match', id: id.slice(6), mode: v.set.mode, p, names: p.map(pname), deck: ['', ''], rounds: v.rounds, score: sets ? v.st.sets : v.st.score, winner: v.winner,
+        pts: v.st.pts, ...(sets ? {sets: v.set.sets, setScores: v.st.setLog} : {}), ptw: v.set.ptw, fl: v.set.fl, tid: '', live: v.code,
+        date: v.rounds[0]?.at || Date.now(), ended: Date.now()});
+      this.saved[id] = v.v; LS.set('bxt-live-saved', this.saved);
+      if (!was?.done) { beep(1046, .12); setTimeout(() => beep(1318, .25), 140); }
+    } else if (!v.done && this.saved[id]) { Store.del(id); delete this.saved[id]; LS.set('bxt-live-saved', this.saved); }
+  }
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Live.on) Live.poll(); });
+function liveSheet() {
+  if (!Store.user) return openSheet('Live match', `<div style="display:flex;flex-direction:column;gap:12px"><div class="muted">Play on two phones: each player sets and reshuffles their deck order on their own phone, either phone can score, and the match is saved to both accounts.</div>
+    <div class="muted">You both need to be signed in with Discord.</div><div class="row"><button class="btn discord" data-a="signin">Sign in with Discord</button></div></div>`);
+  openSheet('Live match', `<div style="display:flex;flex-direction:column;gap:14px">
+    <div class="muted">Play on two phones. Each player picks their deck and sets their order on their own phone, so nobody sees the other's order. Either phone can score, and the result is saved to both accounts.</div>
+    <div class="note">Uses your current settings: first to ${S.settings.pointsToWin}, ${S.settings.mode}, ${({cycle: 'reshuffle every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[S.settings.beyOrder || 'cycle']}.</div>
+    <button class="btn primary" data-a="lv-start">Start a live match</button>
+    <div class="row" style="gap:8px"><input type="text" id="lvcode" placeholder="Join code" maxlength="5" autocapitalize="characters" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.2em;font-family:var(--display)"><button class="btn" data-a="lv-join">Join</button></div></div>`);
+}
+// ---- live scorer screen ----
+function vLive() {
+  const v = Live.view;
+  if (!v) return `<div class="empty"><h3>Connecting to live match ${esc(Live.code)}…</h3><button class="btn" data-a="lv-leave">Leave</button></div>`;
+  const me = v.side, names = [0, 1].map(i => v.players[i]?.name || (i ? 'Waiting…' : 'Host'));
+  const nm = i => esc(names[i]) + (i === me ? ' <span class="muted" style="font-weight:500">(you)</span>' : '');
+  const off = v.done || !v.players[1] ? ' disabled' : '';
+  const side = i => {
+    const left = v.set.fl - v.st.faults[i];
+    return `<section class="side s${i}" aria-label="${esc(names[i])}"><div class="lvname">${nm(i)}</div>
+      <div class="scoreline"><div class="score">${v.st.score[i]}</div></div>
+      <div class="pips">${Array.from({length: v.set.ptw}, (_, k) => `<i class="${k < v.st.score[i] ? 'on' : ''}"></i>`).join('')}</div>
+      ${v.set.sets > 1 ? `<div class="setdots"><span>Sets</span>${Array.from({length: v.set.sets}, (_, k) => `<i class="${k < v.st.sets[i] ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+      <div class="pts">${[['spin', 'SPIN', 1], ['burst', 'BURST', 2], ['over', 'OVER', 2], ['xtreme', 'XTREME', 3]].map(([t, l, n]) => `<button class="pt${t === 'xtreme' ? ' x' : ''}" data-a="lv-pt" data-i="${i}" data-v="${t}"${off}><small>${l}</small><b>+${n}</b></button>`).join('')}</div>
+      <div class="adjrow"><button class="faultbtn" data-a="lv-fault" data-i="${i}"${off}>F: ${left}<span class="fd">${Array.from({length: v.set.fl}, (_, k) => `<i class="${k < left ? '' : 'used'}"></i>`).join('')}</span></button>
+        <button class="minusbtn" data-a="lv-minus" data-i="${i}"${off || !v.st.score[i] ? ' disabled' : ''}>−1</button></div></section>`;
+  };
+  const card = (c) => `<div class="lucard ${c.state}${c.combo ? '' : ' hidden'}"><span class="eyebrow num">${v.set.om === 'pick' ? '' : c.k + 1}</span>${c.combo ? `${icon(c.combo.b, 34)}<small>${esc(c.combo.label)}</small>` : `<div class="qmark">?</div><small>${c.state === 'now' ? (c.ready === false ? 'Choosing' : 'Locked in') : 'Hidden'}</small>`}</div>`;
+  const status = {deck: 'choosing a deck', order: 'setting their order', reshuffle: 'deciding: keep or reshuffle', pick: 'picking a bey', '': 'ready'};
+  const started = v.rounds.length > 0 && !v.done;
+  const myPanel = () => {
+    const l = v.lu[me], need = v.needs[me];
+    if (!l.kind) {
+      const mine = S.decks.filter(d => d.owner && d.owner === S.settings.me), other = S.decks.filter(d => !(d.owner && d.owner === S.settings.me));
+      const opt = d => `<option value="deck:${d.id}">${esc(d.name)}</option>`;
+      return `<select data-ch="lv-lineup" aria-label="Your deck"><option value="">Choose your deck…</option>${mine.length ? `<optgroup label="Your decks">${mine.map(opt).join('')}</optgroup>` : ''}${other.length ? `<optgroup label="${mine.length ? 'Other decks' : 'Decks'}">${other.map(opt).join('')}</optgroup>` : ''}
+        <optgroup label="Other"><option value="quick">Quick deck…</option><option value="none">Untracked</option>${S.settings.allowCombo ? S.combos.map(c => `<option value="combo:${c.id}">Single: ${esc(comboLabel(c))}</option>`).join('') : ''}</optgroup></select>`;
+    }
+    let out = `<div class="luhead"><b>${esc(l.name || ({none: 'Untracked', combo: 'Single combo'})[l.kind] || 'Deck')}</b>${started ? '' : `<button class="btn sm ghost" data-a="lv-change">Change</button>`}</div>`;
+    if (l.kind === 'none') return out + `<div class="muted" style="font-size:.85rem">Your beys aren't recorded.</div>`;
+    if (l.kind === 'combo') return out + `<div class="lucards">${l.combos.map(c => card({k: 0, state: 'now', combo: c})).join('')}</div>`;
+    if (v.set.om === 'pick') return out + `<div class="muted" style="font-size:.82rem">Tap the bey you're launching:</div><div class="combochips">${l.combos.map(c => `<button class="cchip" data-a="lv-pick" data-v="${esc(c.id)}" aria-pressed="${l.pick === c.id}">${icon(c.b)}<span>${esc(c.label)}</span></button>`).join('')}</div>`;
+    out += l.cards.length ? `<div class="lucards">${l.cards.map(card).join('')}</div>` : '';
+    if (need === 'order') out += `<button class="btn primary sm" data-a="lv-order">Set your order</button>`;
+    else if (need === 'reshuffle') out += `<div class="row" style="gap:6px"><button class="btn sm" data-a="lv-keep">Keep order</button><button class="btn primary sm" data-a="lv-order">Reshuffle</button></div>`;
+    else if (!v.done && v.cycle.pos === 0 && (v.set.om === 'cycle' || v.cycle.r === 0)) out += `<button class="btn sm ghost" data-a="lv-order">Change order</button>`;
+    return out;
+  };
+  const oppPanel = () => {
+    const o = 1 - me, l = v.lu[o];
+    if (!v.players[1]) return `<div class="muted">Waiting for your opponent to join…</div>`;
+    return `<div class="luhead"><b>${esc(l.name || ({none: 'Untracked', combo: 'Single combo'})[l.kind] || 'Choosing…')}</b></div>
+      ${l.cards.length ? `<div class="lucards">${l.cards.map(card).join('')}</div>` : ''}<div class="muted" style="font-size:.82rem">${esc(names[o])} is ${status[v.needs[o]]}.</div>`;
+  };
+  const labels = {spin: 'Spin', burst: 'Burst', over: 'Over', xtreme: 'Xtreme', penalty: 'Penalty', fault: 'F', minus: 'Point off'};
+  const log = v.rounds.map(r => `<span class="chip s${r.s}">${esc(names[r.s].split(' ')[0])} · ${labels[r.t]}${r.t === 'minus' ? ' −1' : r.pts ? ' +' + r.pts : ''}</span>`).join('');
+  const waiting = !v.players[1];
+  const nd = v.needs, banner = waiting ? '' : v.done ? '' : (nd[0] || nd[1]) ? `<div class="lubanner" role="status"><b>${nd[me] === 'reshuffle' || nd[1 - me] === 'reshuffle' ? `Round ${v.cycle.r + 1}: keep or reshuffle your order.` : 'Get ready: choose your deck and set your order on your own phone.'}</b><span class="muted">You: ${({deck: 'choose your deck', order: 'set your order', reshuffle: 'keep or reshuffle', pick: 'pick your bey', '': 'ready'})[nd[me]]} · ${esc(names[1 - me])}: ${status[nd[1 - me]]}</span></div>` : '';
+  const decks = `<div class="card beys"><div class="eyebrow">Decks · ${({cycle: 'reshuffle every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[v.set.om]}</div><div class="beygrid"><div class="beycol s${me}">${myPanel()}</div><div class="beycol s${1 - me}">${oppPanel()}</div></div></div>`;
+  return `<div class="sbar"><div class="lvtag"><span class="lvdot"></span>Live · <b class="num">${esc(v.code)}</b> · ${v.set.mode}</div>
+      <div class="tools"><button class="btn sm" data-a="lv-undo"${v.rounds.length && !waiting ? '' : ' disabled'}>${I.undo}<span>Undo</span></button><button class="btn sm ghost" data-a="lv-leave">Leave</button></div></div>
+    ${waiting ? `<div class="card lvwait"><div class="eyebrow">Share this code with your opponent</div><div class="lvcode num">${esc(v.code)}</div><div class="muted">They open the app on their phone, sign in with Discord, then tap <b>Live</b> and enter the code.</div><div class="row" style="justify-content:center"><button class="btn" data-a="lv-share">Share code</button></div></div>` : ''}
+    ${v.done ? `<div class="card lvdone"><h2 style="color:var(${v.winner ? '--p2' : '--p1'})">${esc(names[v.winner])} wins ${v.set.sets > 1 ? v.st.sets.join('–') : v.st.score.join('–')}</h2><div class="muted">Saved to your matches${v.players[1 - me] ? ` and ${esc(names[1 - me])}'s` : ''}.</div><div class="row" style="justify-content:center"><button class="btn primary" data-a="lv-rematch">Rematch</button><button class="btn" data-a="lv-leave">Finish</button></div></div>` : ''}
+    <div class="target">First to <b class="num">${v.set.ptw}</b>${v.set.sets > 1 ? ` · best of ${v.set.sets * 2 - 1} sets` : ''} · <span class="num">${v.set.fl}</span> launch errors a round</div>
+    ${banner ? banner + decks : ''}
+    <div class="arena">${side(0)}${side(1)}</div>
+    ${banner ? '' : decks}
+    ${log ? `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Round log</div><div class="log">${log}</div></div>` : ''}`;
+}
+/* ---- Quick deck ---- */
+let QD = null;
+function openQuick(i, live) {
+  QD = {i, name: '', combos: [], save: live ? true : !!M.p[i], live: !!live};
+  paintQuick();
+}
+function paintQuick() {
+  const {i, name, combos, save} = QD;
+  const who = QD.live ? 'you' : M.p[i] ? pname(M.p[i]) : 'Player ' + (i + 1);
+  openSheet('Quick deck', `<div style="display:flex;flex-direction:column;gap:12px">
+    <label class="f">Name (optional)<input type="text" id="qdname" data-in="qdname" value="${esc(name)}" placeholder="e.g. ${esc(who)}'s deck"></label>
+    <div class="muted" style="font-size:.86rem">Pick the 3 beys ${esc(who)} brought. ${combos.length}/3 chosen.</div>
+    ${S.combos.length ? `<div class="clist">${S.combos.map(c => { const k = combos.indexOf(c.id); return `<button class="citem pickable${k >= 0 ? ' sel' : ''}" data-a="qd-tap" data-v="${c.id}"><div class="icons">${comboParts(c).map(p => icon(p)).join('')}</div><div class="t"><b>${esc(comboLabel(c))}</b></div>${k >= 0 ? `<span class="chip on num">${k + 1}</span>` : ''}</button>`; }).join('')}</div>`
+      : `<div class="empty">No combos yet. Build them under Build → Combos, or use Untracked for now.</div>`}
+    <div class="muted" style="font-size:.82rem">Not listed? Build it under Build → Combos first, or choose Untracked.</div>
+    ${QD.live || M.p[i] ? `<label class="row" style="gap:8px"><input type="checkbox" data-ch="qdsave"${save ? ' checked' : ''}> Save it as ${QD.live ? 'one of your decks' : `one of ${esc(who)}'s decks`}</label>` : ''}
+    <div class="row" style="justify-content:flex-end"><button class="btn primary" data-a="qd-ok"${combos.length === 3 ? '' : ' disabled'}>Use this deck</button></div></div>`);
 }
 function snapCombo(c) { return c ? {id: c.id, label: comboLabel(c), b: c.blade, o: c.over || '', a: c.assist, r: c.ratchet, t: c.bit} : null; }
 function recordWin(pid, mode, excludeId) {
@@ -902,6 +1217,7 @@ function recordWin(pid, mode, excludeId) {
   return {w, l, rate: pct(w, w + l)};
 }
 function vScore() {
+  if (Live.on) return vLive();
   if (!M) freshMatch();
   const st = replay();
   const comp = M.mode === 'competitive';
@@ -927,33 +1243,28 @@ function vScore() {
         <button class="minusbtn" data-a="minus" data-i="${i}"${off || !st.score[i] ? ' disabled' : ''} aria-label="Take 1 point off ${esc(pid ? pname(pid) : 'player ' + (i + 1))}">−1</button></div>
     </section>`;
   };
-  const beyPick = i => {
-    const lc = liveCombo(i, st);
-    if (comp) {
-      const d = deck(M.deck[i]);
-      return `<select id="deck${i}" data-ch="deck" data-i="${i}" aria-label="Deck for player ${i + 1}"><option value="">Deck…</option>${S.decks.map(x => `<option value="${x.id}"${x.id === M.deck[i] ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` +
-        (d ? `<div class="combochips">${d.combos.map((cid, k) => { const c = combo(cid); return c ? `<button class="cchip" data-a="deckpick" data-i="${i}" data-v="${k}" aria-pressed="${st.deckIdx[i] === k}">${icon(c.blade)}<span>${k + 1}. ${esc(comboLabel(c))}</span></button>` : ''; }).join('')}</div>` : '');
-    }
-    return `<select id="combo${i}" data-ch="combo" data-i="${i}" aria-label="Bey for player ${i + 1}"><option value="">Which bey?</option>${S.combos.map(c => `<option value="${c.id}"${c.id === M.combo[i] ? ' selected' : ''}>${esc(comboLabel(c))}</option>`).join('')}</select>` +
-      (lc ? `<div class="combochips"><span class="cchip" aria-pressed="true">${icon(lc.blade)}${lc.ratchet ? icon(lc.ratchet) : ''}${icon(lc.bit)}</span></div>` : '');
-  };
   const labels = {spin: 'Spin', burst: 'Burst', over: 'Over', xtreme: 'Xtreme', penalty: 'Penalty', fault: 'F', minus: 'Point off'};
   const log = M.rounds.map(r => `<span class="chip s${r.s}">${esc(pname(M.p[r.s]).split(' ')[0])} · ${labels[r.t]}${r.t === 'minus' ? ' −1' : r.pts ? ' +' + r.pts : ''}</span>`).join('');
   const tsel = comp ? `<select id="tsel" data-ch="tourney" aria-label="Tournament"><option value="">No tournament</option>${S.tourneys.map(t => `<option value="${t.id}"${t.id === M.tid ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : '';
-  const needDeck = comp && S.decks.length === 0 ? `<div class="note">Competitive games use a deck of 3 combos for each player. <button class="btn sm" data-a="nav" data-v="build">Build a deck</button></div>` : '';
-  const needCombo = !comp && S.combos.length === 0 ? `<div class="note">Tip: build combos to tag which bey each player used. That powers the combo and part stats.</div>` : '';
+  const needDeck = S.decks.length === 0 && !M.rounds.length ? `<div class="note">Each player picks a deck of 3 beys. Build decks under Build → Decks, or use Quick deck or Untracked from the deck list. <button class="btn sm" data-a="nav" data-v="build">Build a deck</button></div>` : '';
+  const needCombo = '';
+  ensureLU();
+  const banner = luBanner();
+  const beys = `<div class="card beys"><div class="eyebrow">Decks${M.om === 'pick' ? ' · pick each round' : M.om === 'fixed' ? ' · order set once' : ' · reshuffle every 3 rounds'}${M.hide && M.om !== 'pick' ? ' · orders hidden' : ''}</div><div class="beygrid${S.settings.swapSides ? ' swap' : ''}"><div class="beycol s0">${luPanel(0)}</div><div class="beycol s1">${luPanel(1)}</div></div></div>`;
   return `<div class="sbar">
      <div class="seg mode" role="group" aria-label="Game type"><button data-a="mode" data-v="casual" aria-pressed="${!comp}">Casual</button><button data-a="mode" data-v="competitive" aria-pressed="${comp}">Competitive</button></div>
      <div class="tools">
        <button class="btn sm" data-a="record" style="color:var(--p2)" aria-label="Record">${I.rec}<span>${Cam.recording ? 'Rec' : Cam.stream ? 'Camera' : 'Record'}${clips ? ` (${clips})` : ''}</span></button>
        <button class="btn sm" data-a="undo"${M.rounds.length ? '' : ' disabled'} aria-label="Undo">${I.undo}<span>Undo</span></button>
        <button class="btn sm ghost" data-a="newmatch">New</button>
+       <button class="btn sm" data-a="lv-open" aria-label="Live match on two phones"><span class="lvdot"></span><span>Live</span></button>
      </div></div>
    <div class="target">${setsNeed() > 1 ? `Set <b class="num">${Math.min(st.setLog.length + 1, setsNeed() * 2 - 1)}</b> · best of ${setsNeed() * 2 - 1} · ` : ''}First to <b class="num">${M.ptw}</b> · <span class="num">${M.fl}</span> launch errors a round${M.done ? ' · <b style="color:var(--good)">Match saved</b>' : ''}</div>
    ${tsel}${needDeck}${needCombo}
+   ${banner ? banner + beys : ''}
    <div class="arena${S.settings.swapSides ? ' swap' : ''}">${side(0)}${side(1)}</div>
    <button class="launchbar" data-a="countdown"${M.done ? ' disabled' : ''}>${I.timer}<span>3-2-1 Go Shoot</span></button>
-   <div class="card beys"><div class="eyebrow">${comp ? 'Decks' : 'Beys in play'}</div><div class="beygrid${S.settings.swapSides ? ' swap' : ''}"><div class="beycol s0">${beyPick(0)}</div><div class="beycol s1">${beyPick(1)}</div></div></div>
+   ${banner ? '' : beys}
    ${Store.user ? `<div class="syncrow"><span class="muted">${esc(Store.status)}</span></div>` : ''}
    ${log ? `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Round log</div><div class="log">${log}</div></div>` : ''}`;
 }
@@ -961,11 +1272,12 @@ function score(i, type) {
   if (M.done) return;
   if (!M.p[0] || !M.p[1]) return toast('Pick both players first');
   if (M.p[0] === M.p[1]) return toast('Pick two different players');
-  if (M.mode === 'competitive' && (!M.deck[0] || !M.deck[1])) return toast('Pick a deck for both players');
-  const st = replay();
-  if (!M.rounds.length) M.deckIdx0 = [...st.deckIdx];
+  ensureLU();
+  const need = [0, 1].map(luNeeds), k = need.findIndex(Boolean);
+  if (k >= 0) { const n = M.p[k] ? pname(M.p[k]) : 'Player ' + (k + 1); return toast(({deck: `Choose a deck for ${n} first`, order: `Set ${n}'s order first`, reshuffle: `${n}: keep or reshuffle first`, pick: `Tap which bey ${n} is launching`})[need[k]]); }
   const pts = {spin: 1, burst: 2, over: 2, xtreme: 3}[type];
-  M.rounds.push({s: i, t: type, pts, c: [snapCombo(liveCombo(0, st)), snapCombo(liveCombo(1, st))], at: Date.now()});
+  M.rounds.push({s: i, t: type, pts, c: [snapCombo(liveCombo(0)), snapCombo(liveCombo(1))], at: Date.now()});
+  if (M.om === 'pick') M.lu.forEach(l => { l.pick = ''; });
   vib(30); afterPoint();
 }
 // −1: takes a point off (a judge's penalty or a correction). It isn't a round, so stats and deck order ignore it.
@@ -980,10 +1292,9 @@ function fault(i) {
   if (M.done) return;
   if (!M.p[0] || !M.p[1]) return toast('Pick both players first');
   const st = replay();
-  if (!M.rounds.length) M.deckIdx0 = [...st.deckIdx];
   M.rounds.push({s: i, t: 'fault', pts: 0, at: Date.now()});
   if (st.faults[i] + 1 >= M.fl) {
-    M.rounds.push({s: 1 - i, t: 'penalty', pts: 1, c: [snapCombo(liveCombo(0, st)), snapCombo(liveCombo(1, st))], at: Date.now()});
+    M.rounds.push({s: 1 - i, t: 'penalty', pts: 1, c: [snapCombo(liveCombo(0)), snapCombo(liveCombo(1))], at: Date.now()});
     toast(`${pname(M.p[i])} hit the launch error limit. +1 to ${pname(M.p[1 - i])}`);
   }
   vib(15); afterPoint();
@@ -1133,7 +1444,7 @@ const Cam = {
 /* ================= BUILD (combos + decks) ================= */
 let buildTab = 'combos';
 let draft = {blade: '', over: '', assist: '', ratchet: '', bit: '', editing: ''};
-let deckDraft = {name: '', combos: [], editing: ''};
+let deckDraft = {name: '', owner: '', combos: [], editing: ''};
 function vBuild() {
   return `<div class="head"><div><div class="eyebrow">Workshop</div><h1>Build</h1></div>
     <div class="seg" role="group"><button data-a="btab" data-v="combos" aria-pressed="${buildTab === 'combos'}">Combos</button><button data-a="btab" data-v="decks" aria-pressed="${buildTab === 'decks'}">Decks</button></div></div>` +
@@ -1192,7 +1503,8 @@ function vDecks() {
   const issues = deckIssues(sel);
   return `<div class="card" style="display:flex;flex-direction:column;gap:14px">
      <div class="row" style="justify-content:space-between"><div class="eyebrow">${deckDraft.editing ? 'Editing deck' : 'Deck builder · pick 3 combos'}</div><span class="chip ${sel.length === 3 ? 'on' : ''} num">${sel.length}/3</span></div>
-     <label class="f">Deck name<input type="text" id="deckname" data-in="deckname" value="${esc(deckDraft.name)}" placeholder="e.g. Tournament main"></label>
+     <div class="row" style="gap:10px;align-items:flex-end"><label class="f" style="flex:2;min-width:180px">Deck name<input type="text" id="deckname" data-in="deckname" value="${esc(deckDraft.name)}" placeholder="e.g. Tournament main"></label>
+       <label class="f" style="flex:1;min-width:140px">Whose deck<select data-ch="deckowner"><option value="">Anyone</option>${S.players.map(p => `<option value="${p.id}"${p.id === deckDraft.owner ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label></div>
      ${S.combos.length ? `<div class="clist">${S.combos.map(c => { const k = sel.indexOf(c.id); return `<div class="citem pickable${k >= 0 ? ' sel' : ''}" data-a="deckcombo" data-v="${c.id}" role="button" tabindex="0" aria-pressed="${k >= 0}"><div class="icons">${comboParts(c).map(p => icon(p)).join('')}</div><div class="t"><b>${esc(comboLabel(c))}</b></div>${k >= 0 ? `<span class="chip on">Slot ${k + 1}</span>` : ''}</div>`; }).join('')}</div>`
        : `<div class="empty"><h3>Build combos first</h3>A deck is 3 of your saved combos. <button class="btn sm" data-a="btab" data-v="combos">Go to combos</button></div>`}
      ${issues.length && sel.length ? `<div class="note" style="color:var(--warn)">Not tournament legal: ${issues.map(esc).join('; ')}. Fine for casual practice.</div>` : ''}
@@ -1200,10 +1512,10 @@ function vDecks() {
    </div>
    <div class="head"><h2>Your decks <span class="muted num">${S.decks.length}</span></h2></div>
    ${S.decks.length ? `<div class="grid g2">${S.decks.map(d => { const iss = deckIssues(d.combos); return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <div class="row" style="justify-content:space-between"><h3>${esc(d.name)}</h3>${iss.length ? '<span class="chip warn">Duplicate parts</span>' : '<span class="chip good">Legal</span>'}</div>
+      <div class="row" style="justify-content:space-between"><div><h3>${esc(d.name)}</h3>${d.owner && player(d.owner) ? `<div class="muted" style="font-size:.82rem">${esc(pname(d.owner))}'s deck</div>` : ''}</div>${iss.length ? '<span class="chip warn">Duplicate parts</span>' : '<span class="chip good">Legal</span>'}</div>
       ${d.combos.map((cid, k) => { const c = combo(cid); return c ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="eyebrow num">${k + 1}</span>${comboParts(c).map(p => icon(p, 30)).join('')}<span style="font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(comboLabel(c))}</span></div>` : `<div class="muted">Deleted combo</div>`; }).join('')}
       <div class="row" style="justify-content:flex-end"><button class="btn sm" data-a="editdeck" data-v="${d.id}">Edit</button><button class="btn sm ghost danger" data-a="deldeck" data-v="${d.id}" aria-label="Delete deck">${I.trash}</button></div></div>`; }).join('')}</div>`
-     : `<div class="empty"><h3>No decks yet</h3>Decks are needed for competitive games.</div>`}`;
+     : `<div class="empty"><h3>No decks yet</h3>Each player picks a deck of 3 beys on the scorer. You can also make a Quick deck there.</div>`}`;
 }
 function deckIssues(ids) {
   const seen = {}, out = [];
@@ -1831,6 +2143,12 @@ function vPrefs() {
      <div class="row" style="justify-content:space-between"><div><b>Blade names</b><div class="muted" style="font-size:.86rem">Hasbro (Sword Dran) or Takara Tomy (Dran Sword). Same parts either way.</div></div>${namingSeg()}</div>
      <div class="row" style="justify-content:space-between"><div><b>Countdown sound</b><div class="muted" style="font-size:.86rem">Beeps for 3, 2, 1, Go Shoot and match point.</div></div><label class="row" style="gap:6px"><input type="checkbox" id="snd" data-ch="sound"${s.sound ? ' checked' : ''}> On</label></div>
      <div class="note">Changes apply to the next match you start.</div></div>
+   <div class="card" style="display:flex;flex-direction:column;gap:14px"><h3>Decks &amp; order of play</h3>
+     <div style="display:flex;flex-direction:column;gap:8px"><div><b>Order of play</b><div class="muted" style="font-size:.86rem">${s.beyOrder === 'pick' ? 'No set order: tap the bey each player launches, round by round.' : s.beyOrder === 'fixed' ? 'Each player sets their order once, before the match.' : 'Each player sets their order before the match, then can keep or reshuffle after every 3 rounds (once each bey has battled).'}</div></div>
+       <div class="seg" role="group" aria-label="Order of play" style="flex-wrap:wrap">${[['cycle', 'Reshuffle every 3 rounds'], ['fixed', 'Set once'], ['pick', 'Pick each round']].map(([k, l]) => `<button data-a="beyorder" data-v="${k}" aria-pressed="${(s.beyOrder || 'cycle') === k}">${l}</button>`).join('')}</div></div>
+     ${s.beyOrder !== 'pick' ? `<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Hide orders (pass the phone)</b><div class="muted" style="font-size:.86rem">Each player sets their order privately, and the other only sees each bey when it's up. Turn off if you're scoring a match for other people.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="tog" data-v="hideOrders"${s.hideOrders !== false ? ' checked' : ''}> On</label></div>` : ''}
+     <div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Allow single combos</b><div class="muted" style="font-size:.86rem">Adds "Single combo" to the deck list, for playing one bey instead of a deck.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="tog" data-v="allowCombo"${s.allowCombo ? ' checked' : ''}> On</label></div>
+     <div class="note">Changes apply to the next match you start.</div></div>
    <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3>Account &amp; sync</h3>
      ${Store.user ? `<div class="row" style="justify-content:space-between"><div class="row">${Store.profile.avatar ? `<img src="${esc(Store.profile.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%">` : ''}<div><b>${esc(Store.profile.name)}</b><div class="muted" style="font-size:.86rem">Signed in with Discord. Everything except video files syncs between your devices.</div></div></div><button class="btn" data-a="signout">Sign out</button></div>`
        : Store.configured ? `<div class="muted">Sign in with Discord on your phone and desktop to keep players, combos, decks, collection, matches and tournaments in sync. Anything you've made on this device is added to your account the first time you sign in.</div><div class="row"><button class="btn discord" data-a="signin">Sign in with Discord</button></div>`
@@ -1865,17 +2183,49 @@ document.addEventListener('click', async e => {
     case 'sheet-close': closeSheet(); break;
     case 'confirm-yes': { const f = pendingConfirm; pendingConfirm = null; closeSheet(); f && f(); break; }
     // scorer
-    case 'mode': { if (M.rounds.length && !M.done) return toast('Finish or start a new match to switch type'); const keep = M; saveSettings({mode: v}); freshMatch(); M.p = keep.p; M.deck = keep.deck; M.combo = keep.combo; M.mode = v; persistLive(); render(); break; }
+    case 'mode': { if (M.rounds.length && !M.done) return toast('Finish or start a new match to switch type'); ensureLU(); const keep = M; saveSettings({mode: v}); freshFrom(keep, true); M.mode = v; persistLive(); render(); break; }
     case 'pt': score(i, v); break;
     case 'minus': minusPoint(i); break;
     case 'fault': fault(i); break;
     case 'undo': if (M.done) { M.done = false; Store.del('match_' + M.id); } M.rounds.pop(); persistLive(); render(); break;
-    case 'newmatch': if (M.rounds.length && !M.done) confirmSheet('Start a new match?', 'The current scores will be discarded.', 'New match', () => { const keep = M; freshMatch(); M.deck = keep.deck; M.combo = keep.combo; M.tid = keep.tid; persistLive(); render(); }); else { const keep = M; freshMatch(); M.deck = keep.deck; M.combo = keep.combo; M.tid = keep.tid; persistLive(); render(); } break;
-    case 'rematch': { const keep = M; $('#layer').innerHTML = ''; freshMatch(); M.p = keep.p; M.deck = keep.deck; M.combo = keep.combo; M.tid = keep.tid; M.mode = keep.mode; persistLive(); render(); break; }
+    case 'newmatch': ensureLU(); if (M.rounds.length && !M.done) confirmSheet('Start a new match?', 'The current scores will be discarded. Players and decks stay.', 'New match', () => { freshFrom(M, true); render(); }); else { freshFrom(M, true); render(); } break;
+    case 'rematch': { ensureLU(); $('#layer').innerHTML = ''; freshFrom(M, true); render(); break; }
     case 'win-close': if (e.target === el || el.tagName === 'BUTTON') $('#layer').innerHTML = ''; break;
     case 'countdown': beep(1, .01); countdown(); break;
     case 'record': Cam.open(); break;
-    case 'deckpick': if (M.rounds.length) { M.deckIdx0 = M.deckIdx0 || [0, 0]; const st = replay(); const d = +v - st.deckIdx[i]; M.deckIdx0[i] = ((M.deckIdx0[i] + d) % 3 + 3) % 3; } else { M.deckIdx0 = M.deckIdx0 || [0, 0]; M.deckIdx0[i] = +v; } persistLive(); render(); break;
+    // live matches
+    case 'lv-open': liveSheet(); break;
+    case 'lv-start': Live.start(); break;
+    case 'lv-join': Live.join($('#lvcode')?.value); break;
+    case 'lv-leave': if (Live.view && Live.view.rounds.length && !Live.view.done) confirmSheet('Leave the live match?', 'The match ends for both players and isn\'t saved.', 'Leave', () => Live.leave()); else Live.leave(); break;
+    case 'lv-share': { const t = `Join my Beyblade live match: code ${Live.code}`; if (navigator.share) navigator.share({text: t, url: location.origin}).catch(() => {}); else { navigator.clipboard?.writeText(Live.code); toast('Code copied'); } break; }
+    case 'lv-pt': Live.act('score', {side: i, type: v}); break;
+    case 'lv-fault': Live.act('fault', {side: i}); break;
+    case 'lv-minus': Live.act('minus', {side: i}); break;
+    case 'lv-undo': Live.act('undo'); break;
+    case 'lv-rematch': Live.act('rematch'); break;
+    case 'lv-keep': Live.act('keep'); break;
+    case 'lv-pick': Live.act('pick', {id: Live.view.lu[Live.view.side].pick === v ? '' : v}); break;
+    case 'lv-change': Live.act('lineup', {kind: ''}); break;
+    case 'lv-order': { const lv = Live.view, l = lv.lu[lv.side]; ORD = {live: true, step: 'pick', picked: [], who: 'You', opp: '', r: lv.cycle.r, items: l.combos.map(c => ({id: c.id, label: c.label, blade: c.b, parts: [c.b, c.o, c.a, c.r, c.t].filter(Boolean)}))}; paintOrder(); break; }
+    // lineups
+    case 'luchange': if (M.rounds.length && !M.done) return toast('Decks are locked once scoring starts'); setLU(i, emptyLU()); break;
+    case 'luorder': openOrder(i); break;
+    case 'lukeep': { const l = M.lu[i]; const {c} = cyclePos(); l.orders = [...l.orders]; l.orders[c] = [...(l.orders[c - 1] || l.orders[0])]; persistLive(); render(); break; }
+    case 'lupick': M.lu[i].pick = M.lu[i].pick === v ? '' : v; persistLive(); render(); break;
+    case 'ord-show': ORD.step = 'pick'; paintOrder(); break;
+    case 'ord-tap': { const k = ORD.picked.indexOf(v); if (k >= 0) ORD.picked.splice(k, 1); else ORD.picked.push(v); paintOrder(); break; }
+    case 'ord-random': { const a2 = ORD.items.map(x => x.id); for (let k = a2.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a2[k], a2[j]] = [a2[j], a2[k]]; } ORD.picked = a2; paintOrder(); break; }
+    case 'ord-reset': ORD.picked = []; paintOrder(); break;
+    case 'ord-lock': lockOrder(); break;
+    case 'ord-cancel': case 'ord-close': ORD = null; $('#layer').innerHTML = ''; render(); break;
+    case 'qd-tap': { const k = QD.combos.indexOf(v); if (k >= 0) QD.combos.splice(k, 1); else if (QD.combos.length < 3) QD.combos.push(v); else toast('A deck holds 3 beys. Tap one to remove it.'); QD.name = $('#qdname')?.value || QD.name; paintQuick(); break; }
+    case 'qd-ok': { const {i: qi, combos, save} = QD; const name = ($('#qdname')?.value || '').trim(); closeSheet();
+      if (QD.live) { QD = null; let dn2 = name || 'Quick deck'; if (save) { const me = Live.mePlayer(); const id = uid(); dn2 = name || 'My deck'; Store.put('deck_' + id, {kind: 'deck', id, name: dn2, owner: me, combos: [...combos], created: Date.now()}); toast('Deck saved'); }
+        Live.act('lineup', {kind: save ? 'deck' : 'quick', name: dn2, combos: combos.map(id => snapCombo(combo(id)))}); break; }
+      if (save && M.p[qi]) { const id = uid(); Store.put('deck_' + id, {kind: 'deck', id, name: name || `${pname(M.p[qi])}'s deck`, owner: M.p[qi], combos: [...combos], created: Date.now()}); setLU(qi, {kind: 'deck', deck: id, combos: [...combos]}); toast('Deck saved for ' + pname(M.p[qi])); }
+      else setLU(qi, {kind: 'quick', name, combos: [...combos]});
+      QD = null; break; }
     // build
     case 'btab': buildTab = v; location.hash = 'build'; render(); break;
     case 'pickpart': openPicker(v); break;
@@ -1885,9 +2235,9 @@ document.addEventListener('click', async e => {
     case 'editcombo': { const c = combo(v); draft = {blade: c.blade, over: c.over || '', assist: c.assist, ratchet: c.ratchet, bit: c.bit, editing: c.id}; window.scrollTo(0, 0); render(); break; }
     case 'delcombo': confirmSheet('Delete combo?', `${comboLabel(combo(v))} will be removed. Past match stats keep its name.`, 'Delete', () => { Store.del('combo_' + v); render(); }); break;
     case 'deckcombo': { const k = deckDraft.combos.indexOf(v); if (k >= 0) deckDraft.combos.splice(k, 1); else if (deckDraft.combos.length < 3) deckDraft.combos.push(v); else toast('A deck holds 3 combos. Tap one to remove it.'); render(); break; }
-    case 'savedeck': { const id = deckDraft.editing || uid(); const old = deck(id); Store.put('deck_' + id, {kind: 'deck', id, name: deckDraft.name.trim() || `Deck ${S.decks.length + 1}`, combos: [...deckDraft.combos], created: old?.created || Date.now()}); toast('Deck saved'); deckDraft = {name: '', combos: [], editing: ''}; render(); break; }
-    case 'editdeck': { const d = deck(v); deckDraft = {name: d.name, combos: [...d.combos], editing: d.id}; window.scrollTo(0, 0); render(); break; }
-    case 'cleardeck': deckDraft = {name: '', combos: [], editing: ''}; render(); break;
+    case 'savedeck': { const id = deckDraft.editing || uid(); const old = deck(id); Store.put('deck_' + id, {kind: 'deck', id, name: deckDraft.name.trim() || `Deck ${S.decks.length + 1}`, owner: deckDraft.owner || '', combos: [...deckDraft.combos], created: old?.created || Date.now()}); toast('Deck saved'); deckDraft = {name: '', owner: '', combos: [], editing: ''}; render(); break; }
+    case 'editdeck': { const d = deck(v); deckDraft = {name: d.name, owner: d.owner || '', combos: [...d.combos], editing: d.id}; window.scrollTo(0, 0); render(); break; }
+    case 'cleardeck': deckDraft = {name: '', owner: '', combos: [], editing: ''}; render(); break;
     case 'deldeck': confirmSheet('Delete deck?', `${deck(v).name} will be removed.`, 'Delete', () => { Store.del('deck_' + v); render(); }); break;
     // collection
     case 'ctab': collTab = v; render(); break;
@@ -1908,6 +2258,7 @@ document.addEventListener('click', async e => {
     case 'rz-rate': if (RZ?.cur.blade) { const c = {...RZ.cur}; comboSheet(c, 'Ratings'); } break;
     case 'rz-save': if (RZ?.cur.blade) { const id = uid(); Store.put('combo_' + id, {kind: 'combo', id, blade: RZ.cur.blade, assist: RZ.cur.assist, ratchet: RZ.cur.ratchet, bit: RZ.cur.bit, created: Date.now()}); toast('Saved: ' + comboLabel(RZ.cur)); $('#rzSave').disabled = true; render(); } break;
     case 'naming': saveSettings({naming: v}); render(); break;
+    case 'beyorder': saveSettings({beyOrder: v}); if (M && !M.rounds.length) { M.om = v; M.lu.forEach(l => { l.orders = []; l.pick = ''; }); persistLive(); } render(); break;
     case 'brand': saveSettings({brand: v, ...(v === 'all' ? {} : {naming: v})}); render(); break;
     case 'setq+': case 'setq-': { const c = {sets: {...S.coll.sets}, extra: {...S.coll.extra}}; c.sets[v] = Math.max(0, (c.sets[v] || 0) + (a === 'setq+' ? 1 : -1)); if (!c.sets[v]) delete c.sets[v]; saveColl(c); render(); break; }
     case 'pcat': partCat = v; render(); break;
@@ -1984,8 +2335,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) 
 document.addEventListener('change', e => {
   const el = e.target, ch = el.dataset.ch; if (!ch) return; const i = +el.dataset.i;
   if (ch === 'player') { if (el.value === '__new') { el.value = M.p[i] || ''; return playerForm(null, i); } if (M.rounds.length && !M.done) { el.value = M.p[i]; return toast('Players are locked once scoring starts'); } M.p[i] = el.value; persistLive(); render(); }
-  if (ch === 'deck') { if (M.rounds.length && !M.done) { el.value = M.deck[i]; return toast('Decks are locked once scoring starts'); } M.deck[i] = el.value; M.deckIdx0 = M.deckIdx0 || [0, 0]; M.deckIdx0[i] = 0; persistLive(); render(); }
-  if (ch === 'combo') { M.combo[i] = el.value; persistLive(); render(); }
+  if (ch === 'lineup') { const v2 = el.value; ensureLU();
+    if (v2.startsWith('deck:')) { const d = deck(v2.slice(5)); if (d) setLU(i, {kind: 'deck', deck: d.id, combos: [...d.combos]}); }
+    else if (v2 === 'quick') { el.value = ''; openQuick(i); }
+    else if (v2 === 'none') setLU(i, {kind: 'none'});
+    else if (v2 === 'combo') setLU(i, {kind: 'combo'}); }
+  if (ch === 'combo') { ensureLU(); M.lu[i] = {...M.lu[i], kind: 'combo', combos: el.value ? [el.value] : []}; syncDeckField(); persistLive(); render(); }
+  if (ch === 'qdsave' && QD) QD.save = el.checked;
+  if (ch === 'lv-lineup') { const v2 = el.value;
+    if (v2.startsWith('deck:')) { const d = deck(v2.slice(5)); if (d) { const cs = d.combos.map(combo).filter(Boolean); if (cs.length !== 3) return toast('That deck has a deleted combo. Fix it under Build → Decks.'); Live.act('lineup', {kind: 'deck', name: d.name, combos: cs.map(snapCombo)}); } }
+    else if (v2.startsWith('combo:')) { const c = combo(v2.slice(6)); if (c) Live.act('lineup', {kind: 'combo', name: comboLabel(c), combos: [snapCombo(c)]}); }
+    else if (v2 === 'quick') { el.value = ''; openQuick(Live.view.side, true); }
+    else if (v2 === 'none') Live.act('lineup', {kind: 'none', name: 'Untracked'}); }
+  if (ch === 'deckowner') deckDraft.owner = el.value;
   if (ch === 'tourney') { M.tid = el.value; persistLive(); }
   if (ch === 'pickall') { pickAll = el.checked; setSheet(pickerBody()); }
   if (ch === 'bulkpick') { if (bulk[i]) bulk[i].pid = el.value; }
@@ -1994,7 +2356,7 @@ document.addEventListener('change', e => {
   if (ch === 'sound') saveSettings({sound: el.checked});
   if (ch === 'autorec') saveSettings({recOn321: el.checked});
   if (ch === 'fixedr') { const f = new Set(S.settings.fixedRatchet || []); el.checked ? f.add(el.dataset.v) : f.delete(el.dataset.v); saveSettings({fixedRatchet: [...f]}); render(); }
-  if (ch === 'tog') { saveSettings({[el.dataset.v]: el.checked}); if (el.dataset.v === 'setsOn' && M && !M.rounds.length) { M.sets = el.checked ? S.settings.setsToWin : 1; persistLive(); } if (el.dataset.v === 'personalOnly') { insPlayer = null; } render(); }
+  if (ch === 'tog') { saveSettings({[el.dataset.v]: el.checked}); if (el.dataset.v === 'setsOn' && M && !M.rounds.length) { M.sets = el.checked ? S.settings.setsToWin : 1; persistLive(); } if (el.dataset.v === 'personalOnly') { insPlayer = null; } if (el.dataset.v === 'hideOrders' && M && !M.rounds.length) { M.hide = el.checked; persistLive(); } render(); }
   if (ch === 'stat') { /* handled on save */ }
   if (ch === 'me') { saveSettings({me: el.value}); if (M && !M.rounds.length && el.value) { M.p[0] = el.value; if (M.p[1] === el.value) M.p[1] = ''; persistLive(); } render(); }
   if (ch === 'swapsides') { saveSettings({swapSides: el.checked}); render(); }
@@ -2009,6 +2371,7 @@ document.addEventListener('input', e => {
   if (k === 'pickq') { pickQ = e.target.value; const pos = e.target.selectionStart; setSheet(pickerBody()); const n = $('#pickq'); n.focus(); n.setSelectionRange(pos, pos); }
   if (k === 'setq') { setQ = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#setq'); n.focus(); n.setSelectionRange(pos, pos); }
   if (k === 'deckname') deckDraft.name = e.target.value;
+  if (k === 'qdname' && QD) QD.name = e.target.value;
   if (k === 'scrub') { const pv = $('#pv'); if (pv?.duration) pv.currentTime = e.target.value / 1000 * pv.duration; }
 });
 $('#camIn').addEventListener('change', e => saveClip(e.target.files[0], M?.id, 30, {round: M ? M.rounds.filter(r => r.t !== 'fault' && r.t !== 'minus').length + 1 : 0}));
@@ -2118,5 +2481,6 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 routeFromHash();
 refreshLocalClips().then(() => { if (view === 'clips') render(true); });
 Store.init();
+if (Live.on) Live.poll();
 try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
 try { navigator.storage?.persist?.(); } catch {}
