@@ -581,3 +581,8 @@ html.noscroll,html.noscroll body{overflow:hidden;overscroll-behavior:none}
 .setdots i.on{background:var(--pc)}
 .lp-sets{font-size:.7rem;padding:1px 6px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
 .mscore small{font-size:.66rem;color:var(--muted);font-weight:600}
+
+/* part-type picker: all five fit on a phone */
+.seg.pcats{max-width:100%;flex-wrap:wrap}
+.seg.pcats button{white-space:nowrap}
+@media (max-width:420px){.seg.pcats button{padding-left:10px;padding-right:10px}}

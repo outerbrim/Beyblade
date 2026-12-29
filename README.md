@@ -23,6 +23,7 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
   - Hasbro and Takara Tomy sets: starters, boosters, every random booster pull, dual packs, multipacks, deck sets, customize sets and limited releases. Adding a set fills in every part inside it.
   - Loose and custom parts.
   - Your own part photos, with bulk import and automatic white-background removal.
+  - A Hasbro / Takara Tomy / Both filter, so you only see the products you buy. Anything you own always shows.
   - Attack/Defence/Stamina/Balance tags.
 - **Insights**
   - Casual and competitive kept separate.

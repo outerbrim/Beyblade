@@ -1,9 +1,11 @@
 // Discord sends the player back here. We swap the code for their Discord id, name and avatar,
 // then hand the app a signed session token (valid 90 days) in the URL hash.
-import { sign, verify } from "../lib/auth.mjs";
+import { sign, verify, missingSetup } from "../lib/auth.mjs";
 export const config = { path: "/api/discord-callback" };
 const UA = { "User-Agent": "beyx-tracker (netlify, 1.0)" };
 export default async (req) => {
+  const bad = missingSetup(["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "SESSION_SECRET"]);
+  if (bad) return bad;
   const u = new URL(req.url), origin = u.origin;
   const fail = () => Response.redirect(origin + "/#autherr=1", 302);
   const code = u.searchParams.get("code");

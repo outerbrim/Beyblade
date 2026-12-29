@@ -1,7 +1,9 @@
 // Sends the player to Discord to sign in. The signed `state` proves the callback came from here.
-import { sign } from "../lib/auth.mjs";
+import { sign, missingSetup } from "../lib/auth.mjs";
 export const config = { path: "/api/discord-login" };
 export default async (req) => {
+  const bad = missingSetup(["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "SESSION_SECRET"]);
+  if (bad) return bad;
   const origin = new URL(req.url).origin;
   const q = new URLSearchParams({
     client_id: Netlify.env.get("DISCORD_CLIENT_ID"),

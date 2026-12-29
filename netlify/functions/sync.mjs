@@ -11,6 +11,7 @@ const key = (uid, id) => uid + "/" + encodeURIComponent(id);
 const json = (o, status = 200) => Response.json(o, { status });
 
 export default async (req) => {
+  if (!Netlify.env.get("SESSION_SECRET")) return new Response("SESSION_SECRET is not set in Netlify", { status: 500 });
   const s = verify((req.headers.get("authorization") || "").replace("Bearer ", ""));
   if (!s) return new Response("unauthorized", { status: 401 });
   const store = getStore({ name: "beyx", consistency: "strong" });

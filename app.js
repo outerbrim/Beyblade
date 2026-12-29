@@ -544,7 +544,7 @@ function icon(pid, sz) {
 }
 
 /* ================= STATE + SYNC ================= */
-const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
+const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', brand: 'hasbro', camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
 let S = {};
 const CFG = window.BEYX_CONFIG || {};
 // Sync works like the X-Wing dashboard: Netlify functions sign in with Discord and keep each saved item
@@ -1356,22 +1356,30 @@ function vCollection() {
   const owned = Object.values(S.coll.sets || {}).filter(Boolean).length;
   const partsOwned = Object.values(S.counts).filter(Boolean).length;
   return `<div class="head"><div><div class="eyebrow">Collection</div><h1>${owned} sets · ${partsOwned} parts</h1></div>
-    <div class="ctools">${namingSeg()}<div class="row" style="gap:8px"><div class="seg" role="group"><button data-a="ctab" data-v="sets" aria-pressed="${collTab === 'sets'}">Sets</button><button data-a="ctab" data-v="parts" aria-pressed="${collTab === 'parts'}">Parts</button></div>
+    <div class="ctools">${brandSeg()}<div class="row" style="gap:8px"><div class="seg" role="group"><button data-a="ctab" data-v="sets" aria-pressed="${collTab === 'sets'}">Sets</button><button data-a="ctab" data-v="parts" aria-pressed="${collTab === 'parts'}">Parts</button></div>
       <button class="ownbtn" data-a="owned" aria-pressed="${ownedOnly}">${ownedOnly ? I.check : ''}Owned only</button></div></div></div>` +
     (collTab === 'sets' ? vSets() : vParts());
 }
+// Which company's products to show in Collection. Parts follow too: only parts that come in that brand's
+// products, plus anything you own or made yourself.
+const brandOf = s => s.brand === 'Hasbro' ? 'hasbro' : 'takara';
+const BRAND_PARTS = {hasbro: new Set(), takara: new Set()};
+SETS_X.forEach(s => s.combos.forEach(c => comboParts(c).forEach(pid => BRAND_PARTS[brandOf(s)].add(pid))));
+const brandNow = () => ['hasbro', 'takara', 'all'].includes(S.settings.brand) ? S.settings.brand : 'hasbro';
+function brandSeg() { const b = brandNow(); return `<div class="seg" role="group" aria-label="Show products from">${[['hasbro', 'Hasbro'], ['takara', 'Takara Tomy'], ['all', 'Both']].map(([k, l]) => `<button data-a="brand" data-v="${k}" aria-pressed="${b === k}">${l}</button>`).join('')}</div>`; }
 function namingSeg() { const h = S.settings.naming !== 'takara'; return `<div class="seg" role="group" aria-label="Blade names"><button data-a="naming" data-v="hasbro" aria-pressed="${h}">Hasbro names</button><button data-a="naming" data-v="takara" aria-pressed="${!h}">Takara names</button></div>`; }
 function vSets() {
   const lines = ['All', 'BX', 'UX', 'CX', 'Other'];
   let list = SETS_X;
   if (!lines.includes(setLine)) setLine = 'All';
   if (setLine !== 'All') list = list.filter(s => s.line === setLine);
+  if (brandNow() !== 'all') list = list.filter(s => brandOf(s) === brandNow() || S.coll.sets[s.key]);
   if (ownedOnly) list = list.filter(s => S.coll.sets[s.key]);
   if (setQ) list = list.filter(s => (s.code + ' ' + s.name).toLowerCase().includes(setQ.toLowerCase()));
   return `<div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="row"><input type="search" id="setq" data-in="setq" placeholder="Search sets or codes" value="${esc(setQ)}" style="flex:1;min-width:0">
     <div class="seg" role="group" style="overflow-x:auto;max-width:100%">${lines.map(l => `<button data-a="setline" data-v="${l}" aria-pressed="${setLine === l}">${l}</button>`).join('')}</div></div>
-    <div class="note">Hasbro products (what Kmart, Target, Big W and Toys"R"Us stock) are filed under the series of their blades and tagged Hasbro. Set how many of each product you own and every part inside goes straight into your parts, including all three Beys in deck sets and the loose parts in customize sets. Random boosters are listed once per possible pull, so add the ones you got.</div>
+    <div class="note">${brandNow() === 'takara' ? 'Showing Takara Tomy (Japanese) products.' : brandNow() === 'hasbro' ? 'Showing Hasbro products (what Kmart, Target, Big W and Toys"R"Us stock). Switch to Both or Takara Tomy to see Japanese releases. Anything you already own always shows.' : 'Showing Hasbro and Takara Tomy products. Hasbro ones are tagged.'} Set how many of each product you own and every part inside goes straight into your parts, including all three Beys in deck sets and the loose parts in customize sets. Random boosters are listed once per possible pull, so add the ones you got.</div>
     <div class="setlist">${list.map(s => { const q = S.coll.sets[s.key] || 0; const parts = s.combos.flatMap(comboParts);
       return `<div class="setrow"><span class="code">${esc(s.code)}</span>
         <div style="display:flex;gap:3px;flex:none">${parts.slice(0, 4).map(p => icon(p, 34)).join('')}</div>
@@ -1379,14 +1387,15 @@ function vSets() {
         <div class="stepper${q ? ' on' : ''}" aria-label="Quantity owned"><button data-a="setq-" data-v="${s.key}" aria-label="One fewer">−</button><span class="num">${q}</span><button data-a="setq+" data-v="${s.key}" aria-label="One more">+</button></div></div>`; }).join('') || `<div class="empty">${ownedOnly ? 'You haven\'t added any sets here yet. Turn off Owned only to see them all.' : 'No sets match.'}</div>`}</div></div>`;
 }
 function vParts() {
-  const cats = [['blade', 'Blades'], ['over', 'Over Blades'], ['assist', 'Assist Blades'], ['ratchet', 'Ratchets'], ['bit', 'Bits']];
+  const cats = [['blade', 'Blades'], ['over', 'Over'], ['assist', 'Assist'], ['ratchet', 'Ratchets'], ['bit', 'Bits']];
   let list = Object.values(P).filter(p => p.cat === partCat);
+  if (brandNow() !== 'all') list = list.filter(p => BRAND_PARTS[brandNow()].has(p.id) || S.counts[p.id] || p.custom);
   if (ownedOnly) list = list.filter(p => S.counts[p.id]);
   const reps = Object.values(P).filter(p => p.base).length;
   if (partKind === 'official') list = list.filter(p => !p.custom);
   if (partKind === 'replica') list = list.filter(p => p.base);
   list.sort((a, b) => (S.counts[b.id] ? 1 : 0) - (S.counts[a.id] ? 1 : 0) || dn(a).localeCompare(dn(b), undefined, {numeric: true}));
-  return `<div class="row" style="justify-content:space-between"><div class="seg" role="group" style="overflow-x:auto;max-width:100%">${cats.map(([k, l]) => `<button data-a="pcat" data-v="${k}" aria-pressed="${partCat === k}">${l}</button>`).join('')}</div>
+  return `<div class="row" style="justify-content:space-between"><div class="seg pcats" role="group" aria-label="Part type">${cats.map(([k, l]) => `<button data-a="pcat" data-v="${k}" aria-pressed="${partCat === k}" title="${CAT_LABEL[k]}s">${l}</button>`).join('')}</div>
      <div class="seg" role="group" aria-label="Official or replica"><button data-a="pkind" data-v="all" aria-pressed="${partKind === 'all'}">All</button><button data-a="pkind" data-v="official" aria-pressed="${partKind === 'official'}">Official</button><button data-a="pkind" data-v="replica" aria-pressed="${partKind === 'replica'}">Replicas${reps ? ` (${reps})` : ''}</button></div>
      <div class="row"><button class="btn sm" data-a="bulkphotos">Import photos</button>${Object.keys(S.photos).length ? `<button class="btn sm" data-a="cleanphotos">Remove white backgrounds</button>` : ''}<button class="btn sm" data-a="addpart">${I.plus}Custom part</button></div></div>
      ${partCat === 'blade' ? `<div class="legend"><span><i style="background:var(--atk)"></i>Attack</span><span><i style="background:var(--def)"></i>Defence</span><span><i style="background:var(--sta)"></i>Stamina</span><span><i style="background:var(--bal)"></i>Balance</span><span><i style="background:var(--unk)"></i>Type not set</span></div>` : ''}
@@ -1899,6 +1908,7 @@ document.addEventListener('click', async e => {
     case 'rz-rate': if (RZ?.cur.blade) { const c = {...RZ.cur}; comboSheet(c, 'Ratings'); } break;
     case 'rz-save': if (RZ?.cur.blade) { const id = uid(); Store.put('combo_' + id, {kind: 'combo', id, blade: RZ.cur.blade, assist: RZ.cur.assist, ratchet: RZ.cur.ratchet, bit: RZ.cur.bit, created: Date.now()}); toast('Saved: ' + comboLabel(RZ.cur)); $('#rzSave').disabled = true; render(); } break;
     case 'naming': saveSettings({naming: v}); render(); break;
+    case 'brand': saveSettings({brand: v, ...(v === 'all' ? {} : {naming: v})}); render(); break;
     case 'setq+': case 'setq-': { const c = {sets: {...S.coll.sets}, extra: {...S.coll.extra}}; c.sets[v] = Math.max(0, (c.sets[v] || 0) + (a === 'setq+' ? 1 : -1)); if (!c.sets[v]) delete c.sets[v]; saveColl(c); render(); break; }
     case 'pcat': partCat = v; render(); break;
     case 'partdetail': partDetail(v); break;
