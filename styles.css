@@ -616,3 +616,5 @@ html.noscroll,html.noscroll body{overflow:hidden;overscroll-behavior:none}
 .lvname{font-family:var(--display);font-weight:700;font-size:1rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lvwait,.lvdone{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
 .lvcode{font-family:var(--display);font-size:3rem;font-weight:700;letter-spacing:.25em}
+
+.noprow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}

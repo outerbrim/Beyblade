@@ -66,7 +66,7 @@ export function apply(m, side, b) {
       l.orders = [...l.orders]; l.orders[slot] = ids; if (r === 0) l.orders.length = 1;
       break;
     }
-    case "keep": { const { c } = cyclePos(m); if (c > 0 && !l.orders[c]) { l.orders = [...l.orders]; l.orders[c] = [...(l.orders[c - 1] || l.orders[0])]; } break; }
+    // (there is no "keep": after every 3 rounds each player must submit their order again, even if it's the same)
     case "pick": { if (m.set.om !== "pick") throw "Not a pick-each-round match"; l.pick = snapOf(l, b.id) ? String(b.id) : ""; break; }
     case "score": {
       if (m.done) throw "The match is over";

@@ -1,4 +1,4 @@
-const APP_VERSION = 11;
+const APP_VERSION = 13;
 /* ================= PARTS DATABASE (Takara Tomy Beyblade X) =================
    Sets, blades and parts checked against the Beyblade Wiki product lists (Takara Tomy and Hasbro), Dec 2026. */
 const BLADES = [
@@ -911,8 +911,8 @@ function replay() {
 function emptyLU() { return {kind: '', deck: '', name: '', combos: [], orders: [], pick: ''}; }
 function ensureLU() {
   if (!M || M.lu) return;
-  // a match saved by the previous version: carry its decks / combos over
-  M.om = 'fixed'; M.hide = false;
+  // a match saved by the previous version: carry its decks / combos over, using the current settings
+  M.om = ['cycle', 'fixed', 'pick'].includes(S.settings.beyOrder) ? S.settings.beyOrder : 'cycle'; M.hide = S.settings.hideOrders !== false;
   M.lu = [0, 1].map(i => {
     const d = deck(M.deck?.[i]);
     if (d) { const k = (M.deckIdx0 || [0, 0])[i] || 0; const cs = [...d.combos]; return {...emptyLU(), kind: 'deck', deck: d.id, combos: cs, orders: [[...cs.slice(k), ...cs.slice(0, k)]]}; }
@@ -976,7 +976,7 @@ function luPanel(i) {
   const {pos} = cyclePos();
   let act = '';
   if (need === 'order') act = `<button class="btn primary sm" data-a="luorder" data-i="${i}">Set ${who}'s order</button>`;
-  else if (need === 'reshuffle') act = `<div class="row" style="gap:6px"><button class="btn sm" data-a="lukeep" data-i="${i}">Keep order</button><button class="btn primary sm" data-a="luorder" data-i="${i}">Reshuffle</button></div>`;
+  else if (need === 'reshuffle') act = `<button class="btn primary sm" data-a="luorder" data-i="${i}">Set ${who}'s order for rounds ${realRounds() + 1}–${realRounds() + 3}</button>`;
   else if (pos === 0 && !M.done && (M.om === 'cycle' || realRounds() === 0)) act = `<button class="btn sm ghost" data-a="luorder" data-i="${i}">Change order</button>`;
   return head + luCards(i) + act;
 }
@@ -987,10 +987,22 @@ function luBanner() {
   if (!needs[0] && !needs[1]) return '';
   const {r} = cyclePos();
   const n = i => esc(M.p[i] ? pname(M.p[i]) : 'Player ' + (i + 1));
-  const msg = needs.includes('reshuffle') ? `Round ${r + 1}: each bey has battled. Reshuffle or keep your order.`
+  const msg = needs.includes('reshuffle') ? `Round ${r + 1}: each bey has battled. Each player sets their order again (the same order is fine).`
     : needs.includes('order') ? (M.hide ? 'Each player sets their order in secret. Pass the phone when it asks.' : 'Set each player\'s order of play.')
     : needs.includes('pick') ? 'Tap the bey each player is launching.' : 'Choose a deck for each player.';
-  return `<div class="lubanner" role="status"><b>${msg}</b><span class="muted">${needs.map((x, i) => x ? `${n(i)}: ${({deck: 'choose a deck', order: 'set order', reshuffle: 'keep or reshuffle', pick: 'pick a bey'})[x]}` : `${n(i)}: ready`).join(' · ')}</span></div>`;
+  return `<div class="lubanner" role="status"><b>${msg}</b><span class="muted">${needs.map((x, i) => x ? `${n(i)}: ${({deck: 'choose a deck', order: 'set order', reshuffle: 'set order again', pick: 'pick a bey'})[x]}` : `${n(i)}: ready`).join(' · ')}</span></div>`;
+}
+// After every 3rd round: pause until each player has submitted their order again (the same order is allowed)
+function newOrderPrompt() {
+  if (!M || M.done || ORD) return;
+  const need = [0, 1].map(luNeeds);
+  if (!need.includes('reshuffle')) { if ($('#layer .nop')) closeSheet(); return; }
+  const {r} = cyclePos(), n = i => esc(M.p[i] ? pname(M.p[i]) : 'Player ' + (i + 1));
+  const row = i => need[i] === 'reshuffle'
+    ? `<div class="noprow"><b>${n(i)}</b><button class="btn primary" data-a="luorder" data-i="${i}">Set ${n(i)}'s order</button></div>`
+    : `<div class="noprow"><b>${n(i)}</b><span class="chip good">${M.lu[i].kind === 'none' ? 'Untracked' : 'Ready'}</span></div>`;
+  const body = `<div class="nop" style="display:flex;flex-direction:column;gap:12px"><div class="muted">Each bey has battled once. Before round ${r + 1}, each player sets the order of their 3 beys again. Using the same order as before is fine, but it has to be submitted.${M.hide ? ' It\'s private: you\'ll be asked to pass the phone.' : ''}</div>${row(0)}${row(1)}</div>`;
+  openSheet(`Round ${r} done: set orders`, body);
 }
 /* ---- Private order screen (pass the phone) ---- */
 let ORD = null;
@@ -1016,7 +1028,7 @@ function paintOrder() {
   else body = `<div class="eyebrow">${who} · ${r ? `rounds ${r + 1}–${r + 3}` : 'order of play'}</div><h2 style="font-size:1.3rem">Tap your beys in the order they'll battle</h2>
       <div class="ordslots">${[0, 1, 2].map(k => { const c = item(picked[k]); return `<div class="ordslot${c ? ' on' : ''}"><span class="eyebrow num">${k + 1}</span>${c ? `${icon(c.blade, 40)}<small>${esc(c.label)}</small>` : '<small class="muted">—</small>'}</div>`; }).join('')}</div>
       <div class="clist">${items.map(c => { const k = picked.indexOf(c.id); return `<button class="citem pickable${k >= 0 ? ' sel' : ''}" data-a="ord-tap" data-v="${c.id}"><div class="icons">${c.parts.map(p => icon(p)).join('')}</div><div class="t"><b>${esc(c.label)}</b></div>${k >= 0 ? `<span class="chip on num">${k + 1}</span>` : ''}</button>`; }).join('')}</div>
-      <div class="row" style="justify-content:center"><button class="btn" data-a="ord-random">${I.dice}Shuffle randomly</button><button class="btn ghost" data-a="ord-reset">Reset</button></div>
+      <div class="row" style="justify-content:center"><button class="btn ghost" data-a="ord-reset">Reset</button></div>
       <div class="row" style="justify-content:center"><button class="btn primary" data-a="ord-lock"${picked.length === items.length ? '' : ' disabled'}>Lock in</button><button class="btn ghost" data-a="ord-cancel">Cancel</button></div>`;
   $('#layer').innerHTML = `<div class="overlay ordlay"><div class="winbox ordbox" role="dialog" aria-label="Set order">${body}</div></div>`;
 }
@@ -1027,7 +1039,7 @@ function lockOrder() {
   l.orders = [...l.orders]; l.orders[slot] = [...picked];
   if (r === 0) l.orders.length = 1; // (re)setting before the match starts
   persistLive();
-  if (M.hide) { ORD.step = 'done'; paintOrder(); } else { ORD = null; $('#layer').innerHTML = ''; }
+  if (M.hide) { ORD.step = 'done'; paintOrder(); } else { ORD = null; $('#layer').innerHTML = ''; newOrderPrompt(); }
   render();
 }
 /* ================= LIVE MATCHES (two phones) =================
@@ -1050,6 +1062,16 @@ const Live = {
     const was = this.view; this.view = v;
     if (v) this.afterUpdate(was);
     if (view === 'score') render(true);
+    this.prompt();
+  },
+  // After every 3rd round, pause until this player submits their order again
+  prompt() {
+    const v = this.view; if (!v || ORD) return;
+    const open = $('#layer .nop');
+    if (v.done || v.needs[v.side] !== 'reshuffle') { if (open) closeSheet(); return; }
+    if (open) return;
+    openSheet(`Round ${v.cycle.r} done: set your order`, `<div class="nop" style="display:flex;flex-direction:column;gap:12px"><div class="muted">Each bey has battled once. Set the order of your 3 beys for the next 3 rounds. The same order as before is fine, but you have to submit it. Your opponent is doing the same, and neither of you sees the other's order.</div>
+      <div class="row"><button class="btn primary" data-a="lv-order">Set your order</button></div></div>`);
   },
   async start() {
     if (!Store.user) return toast('Sign in with Discord first');
@@ -1125,11 +1147,11 @@ const Live = {
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Live.on) Live.poll(); });
 function liveSheet() {
-  if (!Store.user) return openSheet('Live match', `<div style="display:flex;flex-direction:column;gap:12px"><div class="muted">Play on two phones: each player sets and reshuffles their deck order on their own phone, either phone can score, and the match is saved to both accounts.</div>
+  if (!Store.user) return openSheet('Live match', `<div style="display:flex;flex-direction:column;gap:12px"><div class="muted">Play on two phones: each player sets their deck order on their own phone (and picks a new one every 3 rounds), either phone can score, and the match is saved to both accounts.</div>
     <div class="muted">You both need to be signed in with Discord.</div><div class="row"><button class="btn discord" data-a="signin">Sign in with Discord</button></div></div>`);
   openSheet('Live match', `<div style="display:flex;flex-direction:column;gap:14px">
     <div class="muted">Play on two phones. Each player picks their deck and sets their order on their own phone, so nobody sees the other's order. Either phone can score, and the result is saved to both accounts.</div>
-    <div class="note">Uses your current settings: first to ${S.settings.pointsToWin}, ${S.settings.mode}, ${({cycle: 'reshuffle every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[S.settings.beyOrder || 'cycle']}.</div>
+    <div class="note">Uses your current settings: first to ${S.settings.pointsToWin}, ${S.settings.mode}, ${({cycle: 'new order every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[S.settings.beyOrder || 'cycle']}.</div>
     <button class="btn primary" data-a="lv-start">Start a live match</button>
     <div class="row" style="gap:8px"><input type="text" id="lvcode" placeholder="Join code" maxlength="5" autocapitalize="characters" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.2em;font-family:var(--display)"><button class="btn" data-a="lv-join">Join</button></div></div>`);
 }
@@ -1151,7 +1173,7 @@ function vLive() {
         <button class="minusbtn" data-a="lv-minus" data-i="${i}"${off || !v.st.score[i] ? ' disabled' : ''}>−1</button></div></section>`;
   };
   const card = (c) => `<div class="lucard ${c.state}${c.combo ? '' : ' hidden'}"><span class="eyebrow num">${v.set.om === 'pick' ? '' : c.k + 1}</span>${c.combo ? `${icon(c.combo.b, 34)}<small>${esc(c.combo.label)}</small>` : `<div class="qmark">?</div><small>${c.state === 'now' ? (c.ready === false ? 'Choosing' : 'Locked in') : 'Hidden'}</small>`}</div>`;
-  const status = {deck: 'choosing a deck', order: 'setting their order', reshuffle: 'deciding: keep or reshuffle', pick: 'picking a bey', '': 'ready'};
+  const status = {deck: 'choosing a deck', order: 'setting their order', reshuffle: 'setting their order', pick: 'picking a bey', '': 'ready'};
   const started = v.rounds.length > 0 && !v.done;
   const myPanel = () => {
     const l = v.lu[me], need = v.needs[me];
@@ -1167,7 +1189,7 @@ function vLive() {
     if (v.set.om === 'pick') return out + `<div class="muted" style="font-size:.82rem">Tap the bey you're launching:</div><div class="combochips">${l.combos.map(c => `<button class="cchip" data-a="lv-pick" data-v="${esc(c.id)}" aria-pressed="${l.pick === c.id}">${icon(c.b)}<span>${esc(c.label)}</span></button>`).join('')}</div>`;
     out += l.cards.length ? `<div class="lucards">${l.cards.map(card).join('')}</div>` : '';
     if (need === 'order') out += `<button class="btn primary sm" data-a="lv-order">Set your order</button>`;
-    else if (need === 'reshuffle') out += `<div class="row" style="gap:6px"><button class="btn sm" data-a="lv-keep">Keep order</button><button class="btn primary sm" data-a="lv-order">Reshuffle</button></div>`;
+    else if (need === 'reshuffle') out += `<button class="btn primary sm" data-a="lv-order">Set your order for rounds ${v.cycle.r + 1}–${v.cycle.r + 3}</button>`;
     else if (!v.done && v.cycle.pos === 0 && (v.set.om === 'cycle' || v.cycle.r === 0)) out += `<button class="btn sm ghost" data-a="lv-order">Change order</button>`;
     return out;
   };
@@ -1180,8 +1202,8 @@ function vLive() {
   const labels = {spin: 'Spin', burst: 'Burst', over: 'Over', xtreme: 'Xtreme', penalty: 'Penalty', fault: 'F', minus: 'Point off'};
   const log = v.rounds.map(r => `<span class="chip s${r.s}">${esc(names[r.s].split(' ')[0])} · ${labels[r.t]}${r.t === 'minus' ? ' −1' : r.pts ? ' +' + r.pts : ''}</span>`).join('');
   const waiting = !v.players[1];
-  const nd = v.needs, banner = waiting ? '' : v.done ? '' : (nd[0] || nd[1]) ? `<div class="lubanner" role="status"><b>${nd[me] === 'reshuffle' || nd[1 - me] === 'reshuffle' ? `Round ${v.cycle.r + 1}: keep or reshuffle your order.` : 'Get ready: choose your deck and set your order on your own phone.'}</b><span class="muted">You: ${({deck: 'choose your deck', order: 'set your order', reshuffle: 'keep or reshuffle', pick: 'pick your bey', '': 'ready'})[nd[me]]} · ${esc(names[1 - me])}: ${status[nd[1 - me]]}</span></div>` : '';
-  const decks = `<div class="card beys"><div class="eyebrow">Decks · ${({cycle: 'reshuffle every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[v.set.om]}</div><div class="beygrid"><div class="beycol s${me}">${myPanel()}</div><div class="beycol s${1 - me}">${oppPanel()}</div></div></div>`;
+  const nd = v.needs, banner = waiting ? '' : v.done ? '' : (nd[0] || nd[1]) ? `<div class="lubanner" role="status"><b>${nd[me] === 'reshuffle' || nd[1 - me] === 'reshuffle' ? `Round ${v.cycle.r + 1}: each player sets their order again.` : 'Get ready: choose your deck and set your order on your own phone.'}</b><span class="muted">You: ${({deck: 'choose your deck', order: 'set your order', reshuffle: 'set your order again', pick: 'pick your bey', '': 'ready'})[nd[me]]} · ${esc(names[1 - me])}: ${status[nd[1 - me]]}</span></div>` : '';
+  const decks = `<div class="card beys"><div class="eyebrow">Decks · ${({cycle: 'new order every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[v.set.om]}</div><div class="beygrid"><div class="beycol s${me}">${myPanel()}</div><div class="beycol s${1 - me}">${oppPanel()}</div></div></div>`;
   return `<div class="sbar"><div class="lvtag"><span class="lvdot"></span>Live · <b class="num">${esc(v.code)}</b> · ${v.set.mode}</div>
       <div class="tools"><button class="btn sm" data-a="lv-undo"${v.rounds.length && !waiting ? '' : ' disabled'}>${I.undo}<span>Undo</span></button><button class="btn sm ghost" data-a="lv-leave">Leave</button></div></div>
     ${waiting ? `<div class="card lvwait"><div class="eyebrow">Share this code with your opponent</div><div class="lvcode num">${esc(v.code)}</div><div class="muted">They open the app on their phone, sign in with Discord, then tap <b>Live</b> and enter the code.</div><div class="row" style="justify-content:center"><button class="btn" data-a="lv-share">Share code</button></div></div>` : ''}
@@ -1250,7 +1272,7 @@ function vScore() {
   const needCombo = '';
   ensureLU();
   const banner = luBanner();
-  const beys = `<div class="card beys"><div class="eyebrow">Decks${M.om === 'pick' ? ' · pick each round' : M.om === 'fixed' ? ' · order set once' : ' · reshuffle every 3 rounds'}${M.hide && M.om !== 'pick' ? ' · orders hidden' : ''}</div><div class="beygrid${S.settings.swapSides ? ' swap' : ''}"><div class="beycol s0">${luPanel(0)}</div><div class="beycol s1">${luPanel(1)}</div></div></div>`;
+  const beys = `<div class="card beys"><div class="eyebrow">Decks${M.om === 'pick' ? ' · pick each round' : M.om === 'fixed' ? ' · order set once' : ' · new order every 3 rounds'}${M.hide && M.om !== 'pick' ? ' · orders hidden' : ''}</div><div class="beygrid${S.settings.swapSides ? ' swap' : ''}"><div class="beycol s0">${luPanel(0)}</div><div class="beycol s1">${luPanel(1)}</div></div></div>`;
   return `<div class="sbar">
      <div class="seg mode" role="group" aria-label="Game type"><button data-a="mode" data-v="casual" aria-pressed="${!comp}">Casual</button><button data-a="mode" data-v="competitive" aria-pressed="${comp}">Competitive</button></div>
      <div class="tools">
@@ -1274,7 +1296,7 @@ function score(i, type) {
   if (M.p[0] === M.p[1]) return toast('Pick two different players');
   ensureLU();
   const need = [0, 1].map(luNeeds), k = need.findIndex(Boolean);
-  if (k >= 0) { const n = M.p[k] ? pname(M.p[k]) : 'Player ' + (k + 1); return toast(({deck: `Choose a deck for ${n} first`, order: `Set ${n}'s order first`, reshuffle: `${n}: keep or reshuffle first`, pick: `Tap which bey ${n} is launching`})[need[k]]); }
+  if (k >= 0) { const n = M.p[k] ? pname(M.p[k]) : 'Player ' + (k + 1); return toast(({deck: `Choose a deck for ${n} first`, order: `Set ${n}'s order first`, reshuffle: `Set ${n}'s order for the next 3 rounds first`, pick: `Tap which bey ${n} is launching`})[need[k]]); }
   const pts = {spin: 1, burst: 2, over: 2, xtreme: 3}[type];
   M.rounds.push({s: i, t: type, pts, c: [snapCombo(liveCombo(0)), snapCombo(liveCombo(1))], at: Date.now()});
   if (M.om === 'pick') M.lu.forEach(l => { l.pick = ''; });
@@ -1308,6 +1330,7 @@ function afterPoint() {
   else if (need > 1 && M.rounds.length && st.setLog.length > (M.lastSets || 0)) { const sl = st.setLog[st.setLog.length - 1]; toast(`Set ${st.setLog.length} to ${pname(M.p[sl[0] > sl[1] ? 0 : 1])}, ${sl[0]}–${sl[1]}. Sets ${st.sets[0]}–${st.sets[1]}`); beep(988, .15); }
   if (M && !M.done) M.lastSets = st.setLog.length;
   persistLive(); render();
+  newOrderPrompt();
 }
 function finishMatch(w, st) {
   M.done = true;
@@ -2144,8 +2167,8 @@ function vPrefs() {
      <div class="row" style="justify-content:space-between"><div><b>Countdown sound</b><div class="muted" style="font-size:.86rem">Beeps for 3, 2, 1, Go Shoot and match point.</div></div><label class="row" style="gap:6px"><input type="checkbox" id="snd" data-ch="sound"${s.sound ? ' checked' : ''}> On</label></div>
      <div class="note">Changes apply to the next match you start.</div></div>
    <div class="card" style="display:flex;flex-direction:column;gap:14px"><h3>Decks &amp; order of play</h3>
-     <div style="display:flex;flex-direction:column;gap:8px"><div><b>Order of play</b><div class="muted" style="font-size:.86rem">${s.beyOrder === 'pick' ? 'No set order: tap the bey each player launches, round by round.' : s.beyOrder === 'fixed' ? 'Each player sets their order once, before the match.' : 'Each player sets their order before the match, then can keep or reshuffle after every 3 rounds (once each bey has battled).'}</div></div>
-       <div class="seg" role="group" aria-label="Order of play" style="flex-wrap:wrap">${[['cycle', 'Reshuffle every 3 rounds'], ['fixed', 'Set once'], ['pick', 'Pick each round']].map(([k, l]) => `<button data-a="beyorder" data-v="${k}" aria-pressed="${(s.beyOrder || 'cycle') === k}">${l}</button>`).join('')}</div></div>
+     <div style="display:flex;flex-direction:column;gap:8px"><div><b>Order of play</b><div class="muted" style="font-size:.86rem">${s.beyOrder === 'pick' ? 'No set order: tap the bey each player launches, round by round.' : s.beyOrder === 'fixed' ? 'Each player sets their order once, before the match.' : 'Each player sets their order before the match, then sets it again after every 3 rounds, once each bey has battled. Re-submitting the same order is fine.'}</div></div>
+       <div class="seg" role="group" aria-label="Order of play" style="flex-wrap:wrap">${[['cycle', 'New order every 3 rounds'], ['fixed', 'Set once'], ['pick', 'Pick each round']].map(([k, l]) => `<button data-a="beyorder" data-v="${k}" aria-pressed="${(s.beyOrder || 'cycle') === k}">${l}</button>`).join('')}</div></div>
      ${s.beyOrder !== 'pick' ? `<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Hide orders (pass the phone)</b><div class="muted" style="font-size:.86rem">Each player sets their order privately, and the other only sees each bey when it's up. Turn off if you're scoring a match for other people.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="tog" data-v="hideOrders"${s.hideOrders !== false ? ' checked' : ''}> On</label></div>` : ''}
      <div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Allow single combos</b><div class="muted" style="font-size:.86rem">Adds "Single combo" to the deck list, for playing one bey instead of a deck.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="tog" data-v="allowCombo"${s.allowCombo ? ' checked' : ''}> On</label></div>
      <div class="note">Changes apply to the next match you start.</div></div>
@@ -2204,21 +2227,18 @@ document.addEventListener('click', async e => {
     case 'lv-minus': Live.act('minus', {side: i}); break;
     case 'lv-undo': Live.act('undo'); break;
     case 'lv-rematch': Live.act('rematch'); break;
-    case 'lv-keep': Live.act('keep'); break;
     case 'lv-pick': Live.act('pick', {id: Live.view.lu[Live.view.side].pick === v ? '' : v}); break;
     case 'lv-change': Live.act('lineup', {kind: ''}); break;
-    case 'lv-order': { const lv = Live.view, l = lv.lu[lv.side]; ORD = {live: true, step: 'pick', picked: [], who: 'You', opp: '', r: lv.cycle.r, items: l.combos.map(c => ({id: c.id, label: c.label, blade: c.b, parts: [c.b, c.o, c.a, c.r, c.t].filter(Boolean)}))}; paintOrder(); break; }
+    case 'lv-order': { if ($('#layer .nop')) closeSheet(); const lv = Live.view, l = lv.lu[lv.side]; ORD = {live: true, step: 'pick', picked: [], who: 'You', opp: '', r: lv.cycle.r, items: l.combos.map(c => ({id: c.id, label: c.label, blade: c.b, parts: [c.b, c.o, c.a, c.r, c.t].filter(Boolean)}))}; paintOrder(); break; }
     // lineups
     case 'luchange': if (M.rounds.length && !M.done) return toast('Decks are locked once scoring starts'); setLU(i, emptyLU()); break;
     case 'luorder': openOrder(i); break;
-    case 'lukeep': { const l = M.lu[i]; const {c} = cyclePos(); l.orders = [...l.orders]; l.orders[c] = [...(l.orders[c - 1] || l.orders[0])]; persistLive(); render(); break; }
     case 'lupick': M.lu[i].pick = M.lu[i].pick === v ? '' : v; persistLive(); render(); break;
     case 'ord-show': ORD.step = 'pick'; paintOrder(); break;
     case 'ord-tap': { const k = ORD.picked.indexOf(v); if (k >= 0) ORD.picked.splice(k, 1); else ORD.picked.push(v); paintOrder(); break; }
-    case 'ord-random': { const a2 = ORD.items.map(x => x.id); for (let k = a2.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a2[k], a2[j]] = [a2[j], a2[k]]; } ORD.picked = a2; paintOrder(); break; }
     case 'ord-reset': ORD.picked = []; paintOrder(); break;
     case 'ord-lock': lockOrder(); break;
-    case 'ord-cancel': case 'ord-close': ORD = null; $('#layer').innerHTML = ''; render(); break;
+    case 'ord-cancel': case 'ord-close': { const wasLive = ORD?.live; ORD = null; $('#layer').innerHTML = ''; render(); if (wasLive) Live.prompt(); else newOrderPrompt(); break; }
     case 'qd-tap': { const k = QD.combos.indexOf(v); if (k >= 0) QD.combos.splice(k, 1); else if (QD.combos.length < 3) QD.combos.push(v); else toast('A deck holds 3 beys. Tap one to remove it.'); QD.name = $('#qdname')?.value || QD.name; paintQuick(); break; }
     case 'qd-ok': { const {i: qi, combos, save} = QD; const name = ($('#qdname')?.value || '').trim(); closeSheet();
       if (QD.live) { QD = null; let dn2 = name || 'Quick deck'; if (save) { const me = Live.mePlayer(); const id = uid(); dn2 = name || 'My deck'; Store.put('deck_' + id, {kind: 'deck', id, name: dn2, owner: me, combos: [...combos], created: Date.now()}); toast('Deck saved'); }

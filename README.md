@@ -9,8 +9,8 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
 - **Scorer**
   - Casual or Competitive mode, each saved to its own stats.
   - Each player picks a deck of 3 beys. Decks can belong to a player, so theirs are listed first. Opponents without a saved deck can use a **Quick deck** (named, and optionally saved for next time) or **Untracked**.
-  - Order of play is set in secret by passing the phone. The other player only sees each bey when it's up. After every 3 rounds, once each bey has battled, both players can keep their order or reshuffle. Launch-error penalty points don't count as a round.
-  - In Settings → Decks & order of play you can reshuffle every 3 rounds, set the order once, or pick each round with no set order. You can also turn hiding off, or allow single combos instead of decks.
+  - Order of play is set in secret by passing the phone. The other player only sees each bey when it's up. After every 3 rounds, once each bey has battled, each player has to submit their order again. Using the same order is fine, but it must be re-submitted, and nothing is randomised. Launch-error penalty points don't count as a round.
+  - In Settings → Decks & order of play you can pick a new order every 3 rounds, set the order once, or pick each round with no set order. You can also turn hiding off, or allow single combos instead of decks.
   - Spin +1, Burst +2, Over +2, Xtreme +3.
   - Launch-error button showing how many faults are left.
   - A −1 button for taking a point off (a judge's penalty or a mistake). It doesn't count as a round in stats.
@@ -18,7 +18,7 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
   - Points to win and the launch-error limit are adjustable.
 - **Live matches on two phones**
   - Tap **Live** on the scorer to start a match and share the 5-letter code. Your opponent signs in on their own phone and joins with it.
-  - Each player picks their deck and sets or reshuffles their order on their own phone. The server never sends one phone the other's order, only each bey as it's played.
+  - Each player picks their deck and sets their order, and picks a new one every 3 rounds, on their own phone. The server never sends one phone the other's order, only each bey as it's played.
   - Either phone can score. Both update every second or two, and if both phones tap the same point at once it only counts once.
   - When it ends, the match is saved to both players' accounts, with each player linked to the other by Discord.
 - **Camera**
