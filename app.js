@@ -1,200 +1,445 @@
-const APP_VERSION = 10;
-/* ================= PARTS DATABASE (Takara Tomy Beyblade X) ================= */
+const APP_VERSION = 11;
+/* ================= PARTS DATABASE (Takara Tomy Beyblade X) =================
+   Sets, blades and parts checked against the Beyblade Wiki product lists (Takara Tomy and Hasbro), Dec 2026. */
 const BLADES = [
  // [name, type A/D/S/B/'' , line]
- ['Dran Sword','A','BX'],['Hells Scythe','B','BX'],['Wizard Arrow','S','BX'],['Knight Shield','D','BX'],['Knight Lance','D','BX'],
- ['Shark Edge','A','BX'],['Leon Claw','B','BX'],['Viper Tail','','BX'],['Rhino Horn','D','BX'],['Dran Dagger','A','BX'],['Hells Chain','B','BX'],
- ['Phoenix Wing','A','BX'],['Wyvern Gale','S','BX'],['Unicorn Sting','B','BX'],['Sphinx Cowl','D','BX'],['Tyranno Beat','A','BX'],['Weiss Tiger','B','BX'],
- ['Cobalt Dragoon','A','BX'],['Black Shell','D','BX'],['Whale Wave','A','BX'],['Crimson Garuda','B','BX'],['Shelter Drake','','BX'],['Tricera Press','D','BX'],
- ['Samurai Calibur','A','BX'],['Dran Strike','A','BX'],['Mammoth Tusk','','BX'],['Samurai Steel','','BX'],['Cobalt Drake','A','BX'],['Phoenix Feather','A','BX'],
- ['Croc Crunch','','BX'],
- ['Dran Buster','A','UX'],['Hells Hammer','B','UX'],['Wizard Rod','S','UX'],['Shinobi Shadow','','UX'],['Leon Crest','D','UX'],['Phoenix Rudder','S','UX'],
- ['Silver Wolf','S','UX'],['Samurai Saber','A','UX'],['Knight Mail','D','UX'],['Impact Drake','A','UX'],['Ghost Circle','','UX'],['Golem Rock','D','UX'],
- ['Scorpio Spear','B','UX'],['Shark Scale','A','UX'],['Clock Mirage','','UX'],['Meteor Dragoon','A','UX'],['Mummy Curse','','UX'],['Bullet Griffon','','UX'],
- ['Glory Valkyrie','','UX'],['Wyvern Hover','S','UX'],['Orochi Cluster','','UX'],
- ['Dran Brave','A','CX'],['Wizard Arc','S','CX'],['Perseus Dark','','CX'],['Hells Reaper','B','CX'],['Fox Brush','','CX'],['Pegasus Blast','A','CX'],
- ['Cerberus Flame','','CX'],['Sol Eclipse','','CX'],['Wolf Hunt','','CX'],['Emperor Might','','CX'],['Bahamut Bliz','','CX'],['Knight Fortress','D','CX'],
- ['Ragna Rage','','CX'],['Unicorn Delta','','CX'],['Brachio Whip','','CX'],
- ['Bear Scratch','','BX'],['Heaven\'s Ring','','BX'],['Luster Dragoon','','BX'],['Siegsuperion','','BX'],['Ptera Swing','','BX'],
- ['Tricera Spiky','','BX'],['Aero Pegasus','','UX'],['Hells Nether','','UX'],['Bison Burrow','','UX'],
- ['Dranzer Spiral','A','BXG'],['Driger Slash','','BXG'],['Draciel Shield','','BXG'],['Lightning L-Drago (Upper)','','BXG'],['Lightning L-Drago (Rapid)','','BXG'],
- ['Xeno Xcalibur','','BXG'],['Rock Leone','','BXG'],['Storm Spriggan','','BXG'],['Dragoon Storm','','BXG'],['Storm Pegasis','','BXG'],['Victory Valkyrie','','BXG'],
- // Hasbro collaboration blades
- ...['Captain America','Red Hulk','Miles Morales','Green Goblin','Iron Man','Thanos','Spider-Man','Venom','Obi-Wan Kenobi','General Grievous','Chewbacca','Stormtrooper',
-   'Luke Skywalker','Darth Vader','The Mandalorian','Moff Gideon','Grogu','Optimus Prime','Megatron','Optimus Primal','Starscream','Bumblebee','Shockwave',
-   'T-Rex','Mosasaurus','Spinosaurus','Quetzalcoatlus'].map(n => [n, '', 'Collab']),
- // Hasbro-only blades
- ['Gill Shark','','BX'],['Tackle Goat','','BX'],['Yell Kong','','Hasbro'],['Helm Knight','','Hasbro'],['Knife Shinobi','','BX'],
- ['Talon Ptera','','Hasbro'],['Savage Bear','','BX'],['Hack Viking','','Hasbro'],['Clamp Crab','','Hasbro'],['Ridge Triceratops','','Hasbro'],
- ['Tread Croc','','CX'],['Nether Incendio','','UX'],['Suppress Superion','','Hasbro'],['Ring Aether','D','Hasbro'],['Valor Bison','','UX'],['Roar Tyranno','','BX'],
+ ["Dran Sword", "A", "BX"],["Hells Scythe", "B", "BX"],["Wizard Arrow", "S", "BX"],["Knight Shield", "D", "BX"],["Knight Lance", "D", "BX"],["Shark Edge", "A", "BX"],
+ ["Leon Claw", "B", "BX"],["Viper Tail", "S", "BX"],["Rhino Horn", "D", "BX"],["Dran Dagger", "A", "BX"],["Hells Chain", "B", "BX"],["Phoenix Wing", "A", "BX"],
+ ["Wyvern Gale", "S", "BX"],["Unicorn Sting", "B", "BX"],["Sphinx Cowl", "D", "BX"],["Tyranno Beat", "A", "BX"],["Weiss Tiger", "B", "BX"],["Cobalt Dragoon", "A", "BX"],
+ ["Black Shell", "D", "BX"],["Whale Wave", "A", "BX"],["Crimson Garuda", "B", "BX"],["Shelter Drake", "B", "BX"],["Tricera Press", "D", "BX"],["Samurai Calibur", "A", "BX"],
+ ["Dran Strike", "A", "BX"],["Mammoth Tusk", "D", "BX"],["Samurai Steel", "A", "BX"],["Cobalt Drake", "A", "BX"],["Phoenix Feather", "A", "BX"],["Croc Crunch", "", "BX"],
+ ["Dran Buster", "A", "UX"],["Hells Hammer", "B", "UX"],["Wizard Rod", "S", "UX"],["Shinobi Shadow", "D", "UX"],["Leon Crest", "D", "UX"],["Phoenix Rudder", "S", "UX"],
+ ["Silver Wolf", "S", "UX"],["Samurai Saber", "A", "UX"],["Knight Mail", "D", "UX"],["Impact Drake", "A", "UX"],["Ghost Circle", "D", "UX"],["Golem Rock", "D", "UX"],
+ ["Scorpio Spear", "B", "UX"],["Shark Scale", "A", "UX"],["Clock Mirage", "S", "UX"],["Meteor Dragoon", "A", "UX"],["Mummy Curse", "D", "UX"],["Bullet Griffon", "", "UX"],
+ ["Glory Valkyrie", "", "UX"],["Wyvern Hover", "S", "UX"],["Orochi Cluster", "A", "UX"],["Dran Brave", "A", "CX"],["Wizard Arc", "S", "CX"],["Perseus Dark", "", "CX"],
+ ["Hells Reaper", "B", "CX"],["Fox Brush", "", "CX"],["Pegasus Blast", "A", "CX"],["Cerberus Flame", "", "CX"],["Sol Eclipse", "", "CX"],["Wolf Hunt", "", "CX"],
+ ["Emperor Might", "", "CX"],["Knight Fortress", "D", "CX"],["Ragna Rage", "", "CX"],["Unicorn Delta", "", "CX"],["Brachio Whip", "", "CX"],["Bear Scratch", "A", "BX"],
+ ["Heaven's Ring", "B", "BX"],["Luster Dragoon", "", "BX"],["Siegsuperion", "", "BX"],["Ptera Swing", "", "BX"],["Tricera Spiky", "", "BX"],["Aero Pegasus", "A", "UX"],
+ ["Hells Nether", "", "UX"],["Bison Burrow", "", "UX"],["Dranzer Spiral", "A", "BXG"],["Driger Slash", "B", "BXG"],["Draciel Shield", "D", "BXG"],["Lightning L-Drago (Upper)", "", "BXG"],
+ ["Lightning L-Drago (Rapid)", "", "BXG"],["Xeno Xcalibur", "A", "BXG"],["Rock Leone", "D", "BXG"],["Storm Spriggan", "B", "BXG"],["Dragoon Storm", "A", "BXG"],["Storm Pegasis", "A", "BXG"],
+ ["Victory Valkyrie", "A", "BXG"],["Captain America", "", "Collab"],["Red Hulk", "", "Collab"],["Miles Morales", "", "Collab"],["Green Goblin", "", "Collab"],["Iron Man", "S", "Collab"],
+ ["Thanos", "B", "Collab"],["Spider-Man", "A", "Collab"],["Venom", "D", "Collab"],["Obi-Wan Kenobi", "B", "Collab"],["General Grievous", "D", "Collab"],["Chewbacca", "", "Collab"],
+ ["Stormtrooper", "", "Collab"],["Luke Skywalker", "S", "Collab"],["Darth Vader", "B", "Collab"],["The Mandalorian", "A", "Collab"],["Moff Gideon", "D", "Collab"],["Grogu", "", "Collab"],
+ ["Optimus Prime", "B", "Collab"],["Megatron", "S", "Collab"],["Optimus Primal", "A", "Collab"],["Starscream", "D", "Collab"],["Bumblebee", "", "Collab"],["Shockwave", "", "Collab"],
+ ["T-Rex", "S", "Collab"],["Mosasaurus", "B", "Collab"],["Spinosaurus", "A", "Collab"],["Quetzalcoatlus", "D", "Collab"],["Gill Shark", "", "BX"],["Tackle Goat", "", "BX"],
+ ["Yell Kong", "", "Hasbro"],["Knife Shinobi", "", "BX"],["Talon Ptera", "", "Hasbro"],["Savage Bear", "", "BX"],["Hack Viking", "", "Hasbro"],["Clamp Crab", "", "Hasbro"],
+ ["Ridge Triceratops", "", "Hasbro"],["Nether Incendio", "", "UX"],["Valor Bison", "", "UX"],["Roar Tyranno", "", "BX"],["Croco Tread", "D", "CX"],["Bahamut Blitz", "A", "CX"],
+ ["Wolf Flame", "A", "CX"],["Cerberus Reaper", "S", "CX"],["Horus Shatter", "S", "BX"],["Leon Fang", "B", "CX"],["Fox Blast", "A", "CX"],["Hells Brave", "A", "CX"],
+ ["Pegasus Brush", "D", "CX"],["Sol Brave", "B", "CX"],["Vanish Lucifer", "D", "UX"],["Rhino Reaper", "D", "CX"],["Hells Arc", "S", "CX"],["Whale Flame", "B", "CX"],
+ ["Cerberus Dark", "A", "CX"],["Phoenix Flare", "D", "CX"],["Phoenix Force", "B", "CX"],["Valkyrie Volt", "A", "CX"],["Dran Arc", "B", "CX"],["Bucks Antlers", "D", "CX"],
+ ["Hornet Fort", "B", "CX"],["Kraken Wriggle", "S", "CX"],["Drake Brave", "A", "CX"],["Eva Arc", "B", "CX"],["Eva Brave", "A", "CX"],["Eva Brush", "A", "CX"],
+ ["Tiga Rage", "B", "CX"],["Cyclops Eye", "S", "BX"],["Stun Medusa", "S", "UX"],["Antler Stag", "D", "CX"],["Hurricane Enlil", "B", "CX"],["Seize Jaguar", "D", "UX"],
+ ["Tread Hedgehog", "A", "CX"],["Gust Bat", "B", "Hasbro"],["AFC", "B", "Collab"],["NFC", "S", "Collab"],["Snowtrooper", "S", "Collab"],["Mister Fantastic", "A", "Collab"],
+ ["Doctor Doom", "S", "Collab"],["Hulk", "D", "Collab"],["Cutter Shinobi", "A", "UX"],["Rampart Aegis", "S", "UX"],
 ];
 // Hasbro names for the same blades (Takara Tomy name → Hasbro name)
 const HASBRO = {
- 'Dran Sword':'Sword Dran','Hells Scythe':'Scythe Incendio','Wizard Arrow':'Arrow Wizard','Knight Lance':'Lance Knight','Viper Tail':'Tail Viper',
- 'Shark Edge':'Keel Shark','Rhino Horn':'Horn Rhino','Dran Dagger':'Dagger Dran','Hells Chain':'Chain Incendio','Phoenix Wing':'Soar Phoenix',
- 'Wyvern Gale':'Gale Wyvern','Unicorn Sting':'Sting Unicorn','Sphinx Cowl':'Cowl Sphinx','Tyranno Beat':'Beat Tyranno','Weiss Tiger':'Pearl Tiger',
- 'Black Shell':'Obsidian Shell','Whale Wave':'Tide Whale','Tricera Press':'Brace Triceratops','Samurai Calibur':'Calibur Samurai',
- 'Mammoth Tusk':'Tusk Mammoth','Samurai Steel':'Steel Samurai','Phoenix Feather':'Feather Phoenix','Croc Crunch':'Bite Croc',
- 'Dran Buster':'Buster Dran','Hells Hammer':'Hammer Incendio','Wizard Rod':'Wand Wizard','Leon Crest':'Crest Leon','Phoenix Rudder':'Rudder Phoenix',
- 'Samurai Saber':'Saber Samurai','Knight Mail':'Mail Knight','Ghost Circle':'Circle Ghost','Golem Rock':'Rock Golem','Scorpio Spear':'Spear Scorpio',
- 'Shark Scale':'Scale Shark','Clock Mirage':'Mirage Clock','Meteor Dragoon':'Meteoroid Dragoon','Bullet Griffon':'Rocket Griffon','Orochi Cluster':'Coil Orochi',
- 'Pegasus Blast':'Blast Pegasus','Bahamut Bliz':'Blitz Bahamut','Knight Fortress':'Armor Knight','Ragna Rage':'Rage Ragna','Brachio Whip':'Whip Brachio',
- 'Emperor Might':'Might Emperor',
+ "Dran Sword":"Sword Dran","Hells Scythe":"Scythe Incendio","Wizard Arrow":"Arrow Wizard","Knight Lance":"Lance Knight","Viper Tail":"Tail Viper",
+ "Shark Edge":"Keel Shark","Rhino Horn":"Horn Rhino","Dran Dagger":"Dagger Dran","Hells Chain":"Chain Incendio","Phoenix Wing":"Soar Phoenix",
+ "Wyvern Gale":"Gale Wyvern","Unicorn Sting":"Sting Unicorn","Sphinx Cowl":"Cowl Sphinx","Tyranno Beat":"Beat Tyranno","Weiss Tiger":"Pearl Tiger",
+ "Black Shell":"Obsidian Shell","Whale Wave":"Tide Whale","Tricera Press":"Brace Triceratops","Samurai Calibur":"Calibur Samurai","Mammoth Tusk":"Tusk Mammoth",
+ "Samurai Steel":"Steel Samurai","Phoenix Feather":"Feather Phoenix","Croc Crunch":"Bite Croc","Dran Buster":"Buster Dran","Hells Hammer":"Hammer Incendio",
+ "Wizard Rod":"Wand Wizard","Leon Crest":"Crest Leon","Phoenix Rudder":"Rudder Phoenix","Samurai Saber":"Saber Samurai","Knight Mail":"Mail Knight",
+ "Ghost Circle":"Circle Ghost","Golem Rock":"Rock Golem","Scorpio Spear":"Spear Scorpio","Shark Scale":"Scale Shark","Clock Mirage":"Mirage Clock",
+ "Meteor Dragoon":"Meteoroid Dragoon","Bullet Griffon":"Rocket Griffon","Orochi Cluster":"Coil Orochi","Pegasus Blast":"Blast Pegasus","Knight Fortress":"Armor Knight",
+ "Ragna Rage":"Rage Ragna","Brachio Whip":"Whip Brachio","Emperor Might":"Might Emperor","Knight Shield":"Helm Knight","Heaven's Ring":"Ring Aether",
+ "Siegsuperion":"Suppress Superion","Croco Tread":"Tread Croc","Bahamut Blitz":"Blitz Bahamut","Leon Claw":"Claw Leon","Crimson Garuda":"Scarlet Garuda",
+ "Dran Strike":"Strike Dran","Horus Shatter":"Shatter Horus","Shinobi Shadow":"Shadow Shinobi","Silver Wolf":"Sterling Wolf","Mummy Curse":"Curse Mummy",
+ "Glory Valkyrie":"Glory Valkerion","Vanish Lucifer":"Vanish Lucius","Dran Brave":"Courage Dran","Wizard Arc":"Arc Wizard","Perseus Dark":"Dark Perseus",
+ "Hells Reaper":"Reaper Incendio","Rhino Reaper":"Reaper Rhino","Fox Brush":"Brush Fox","Cerberus Flame":"Flame Cerberus","Wolf Hunt":"Hunt Wolf",
+ "Unicorn Delta":"Delta Unicorn","Cyclops Eye":"Glare Cyclops","Kraken Wriggle":"Wriggle Kraken","Leon Fang":"Fang Leon","Wyvern Hover":"Hover Wyvern",
 };
 const FROM_HASBRO = Object.fromEntries(Object.entries(HASBRO).map(([t, h]) => [h, t]));
-const ASSISTS = [['S','Slash'],['R','Round'],['B','Bumper'],['T','Turn'],['J','Jaggy'],['W','Wheel'],['A','Assault'],['D','Dual'],['F','Free'],['C','Charge'],['M','Massive'],['H','Heavy'],['Z','Zillion'],['K','Knuckle'],['V','Vertical'],['E','Erase'],['O','Odd'],['Q','Quell'],['G',''],['BK',''],['GV',''],['FE',''],['PO',''],['OW','']];
-const RATCHETS = ['5-50','0-60','0-70','0-80','1-50','1-60','1-70','1-80','2-60','2-70','2-80','3-60','3-70','3-80','3-85','4-50','4-55','4-60','4-70','4-80','5-60','5-70','5-80','6-60','6-70','6-80','7-55','7-60','7-70','7-80','8-70','8-80','9-60','9-65','9-70','9-80','M-65','M-85'];
+// Assist blades (CX). Over blades sit above the assist on Expand blades: "TQ5-50GN" is over T + assist Q.
+const ASSISTS = [["S", "Slash"], ["R", "Round"], ["B", "Bumper"], ["T", "Turn"], ["J", "Jaggy"], ["W", "Wheel"], ["A", "Assault"], ["D", "Dual"], ["F", "Free"], ["C", "Charge"], ["M", "Massive"], ["H", "Heavy"], ["Z", "Zillion"], ["K", "Knuckle"], ["V", "Vertical"], ["E", "Erase"], ["O", "Odd"], ["Q", "Quell"], ["G", "Gravity"]];
+const OVERS = [["B", "Break"], ["G", "Guard"], ["F", "Flow"], ["P", "Peak"], ["O", "Outer"], ["T", "Tough"], ["W", "Weight"], ["N", ""], ["I", ""]];
+const RATCHETS = ["5-50", "0-60", "0-70", "0-80", "1-50", "1-60", "1-70", "1-80", "2-60", "2-70", "2-80", "3-60", "3-70", "3-80", "3-85", "4-50", "4-55", "4-60", "4-70", "4-80", "5-60", "5-70", "5-80", "6-60", "6-70", "6-80", "7-55", "7-60", "7-70", "7-80", "8-70", "8-80", "9-60", "9-65", "9-70", "9-80", "M-65", "M-85"];
 const BITS = [
- ['F','Flat','A'],['T','Taper','B'],['B','Ball','S'],['N','Needle','D'],['HN','High Needle','D'],['LF','Low Flat','A'],['P','Point','B'],['O','Orb','S'],
- ['S','Spike','D'],['R','Rush','A'],['HT','High Taper','B'],['GF','Gear Flat','A'],['GB','Gear Ball','S'],['GP','Gear Point','B'],['GN','Gear Needle','D'],
- ['U','Unite','B'],['H','Hexa',''],['D','Dot','D'],['A','Accel','A'],['Q','Quake','A'],['E','Elevate',''],['BS','Bound Spike','D'],['DB','Disk Ball','S'],
- ['FB','Free Ball','S'],['G','Glide','S'],['L','Level',''],['LR','Low Rush','A'],['M','Merge',''],['MN','Metal Needle','D'],['RA','Rubber Accel','A'],
- ['TP','Trans Point','B'],['UN','Under Needle','D'],['UF','Under Flat','A'],['C','Cyclone',''],['J','Jolt',''],['K','Kick',''],['V','Vortex',''],
- ['W','Wedge',''],['LO','Low Orb','S'],['WB','Wall Ball','S'],['TK','Trans Kick',''],['Z','Zap',''],['GR','Gear Rush','A'],['Tr','Turbo',''],
- ['FF','Free Flat',''],['DS','Disk Spike',''],['LP','Low Point',''],['I','Ignition',''],['Y','Yielding',''],['GU','Glide Unite',''],['Nr','Narrow',''],
- ['LC','Low Cyclone',''],['MT','Metal Taper',''],['Op','Operate',''],['WW','Wall Wedge',''],
+ ["F", "Flat", "A"],["T", "Taper", "B"],["B", "Ball", "S"],["N", "Needle", "D"],["HN", "High Needle", "D"],["LF", "Low Flat", "A"],["P", "Point", "B"],["O", "Orb", "S"],
+ ["S", "Spike", "D"],["R", "Rush", "A"],["HT", "High Taper", "B"],["GF", "Gear Flat", "A"],["GB", "Gear Ball", "S"],["GP", "Gear Point", "B"],["GN", "Gear Needle", "D"],["U", "Unite", "B"],
+ ["H", "Hexa", ""],["D", "Dot", "D"],["A", "Accel", "A"],["Q", "Quake", "A"],["E", "Elevate", ""],["BS", "Bound Spike", "D"],["DB", "Disk Ball", "S"],["FB", "Free Ball", "S"],
+ ["G", "Glide", "S"],["L", "Level", ""],["LR", "Low Rush", "A"],["M", "Merge", ""],["MN", "Metal Needle", "D"],["RA", "Rubber Accel", "A"],["TP", "Trans Point", "B"],["UN", "Under Needle", "D"],
+ ["UF", "Under Flat", "A"],["C", "Cyclone", ""],["J", "Jolt", ""],["K", "Kick", ""],["V", "Vortex", ""],["W", "Wedge", ""],["LO", "Low Orb", "S"],["WB", "Wall Ball", "S"],
+ ["TK", "Trans Kick", ""],["Z", "Zap", ""],["GR", "Gear Rush", "A"],["Tr", "Turbo", ""],["FF", "Free Flat", ""],["DS", "Disk Spike", ""],["LP", "Low Point", ""],["I", "Ignition", ""],
+ ["Y", "Yielding", ""],["GU", "Gear Unite", ""],["Nr", "Narrow", ""],["LC", "Low Cyclone", ""],["MT", "Metal Taper", ""],["Op", "Operate", ""],["WW", "Wall Wedge", ""],["MO", "Metal Orb", ""],
 ];
-// Sets: [code, name, kind, line, [combos "Blade|Assist|Ratchet|Bit"], note]
+// Bits with the ratchet built in, and blades with the ratchet built in
+const RB_BITS = ['bit:Tr', 'bit:Op'];
+const FIXED_RATCHET_BLADES = ["Bison Burrow", "Bullet Griffon", "Cutter Shinobi", "Glory Valkyrie", "Hells Nether", "Rampart Aegis", "Seize Jaguar", "Vanish Lucifer"];
+// Sets: [code, name, kind, line, [combos "Blade|Assist|Ratchet|Bit|Over"], note]. Random boosters list one entry per possible pull.
 const SETS = [
- ['BX-01','Dran Sword 3-60F','Starter','BX',['Dran Sword||3-60|F']],
- ['BX-02','Hells Scythe 4-60T','Starter','BX',['Hells Scythe||4-60|T']],
- ['BX-03','Wizard Arrow 4-80B','Starter','BX',['Wizard Arrow||4-80|B']],
- ['BX-04','Knight Shield 3-80N','Starter','BX',['Knight Shield||3-80|N']],
- ['BX-05','Wizard Arrow 4-80B','Booster','BX',['Wizard Arrow||4-80|B']],
- ['BX-06','Knight Shield 3-80N','Booster','BX',['Knight Shield||3-80|N']],
- ['BX-07','Start Dash Set','Set','BX',['Dran Sword||3-60|F']],
- ['BX-08','3on3 Deck Set','Deck Set','BX',[],'Contents vary by printing. Add the parts you got under Parts.'],
- ['BX-13','Knight Lance 4-80HN','Booster','BX',['Knight Lance||4-80|HN']],
- ['BX-14','Random Booster Vol. 1','Random Booster','BX',['Shark Edge||3-60|LF'],'Main combo only. Add random pulls under Parts.'],
- ['BX-15','Leon Claw 5-60P','Starter','BX',['Leon Claw||5-60|P']],
- ['BX-16','Random Booster Viper Tail Select','Random Booster','BX',['Viper Tail||5-80|O'],'Main combo only. Add random pulls under Parts.'],
- ['BX-17','Battle Entry Set','Set','BX',[],'Add the parts you got under Parts.'],
- ['BX-19','Rhino Horn 3-80S','Booster','BX',['Rhino Horn||3-80|S']],
- ['BX-20','Dran Dagger Deck Set','Deck Set','BX',['Dran Dagger||4-60|R'],'Main combo only. Add the other two combos under Parts.'],
- ['BX-21','Hells Chain Deck Set','Deck Set','BX',['Hells Chain||5-60|HT'],'Main combo only. Add the other two combos under Parts.'],
- ['BX-22','Dran Sword Entry Package','Set','BX',['Dran Sword||3-60|F']],
- ['BX-23','Phoenix Wing 9-60GF','Starter','BX',['Phoenix Wing||9-60|GF']],
- ['BX-24','Random Booster Vol. 2','Random Booster','BX',['Wyvern Gale||5-80|GB'],'Main combo only. Add random pulls under Parts.'],
- ['BX-26','Unicorn Sting 5-60GP','Booster','BX',['Unicorn Sting||5-60|GP']],
- ['BX-27','Random Booster Sphinx Cowl Select','Random Booster','BX',['Sphinx Cowl||9-80|GN'],'Main combo only. Add random pulls under Parts.'],
- ['BX-31','Random Booster Vol. 3','Random Booster','BX',['Tyranno Beat||4-70|Q'],'Main combo only. Add random pulls under Parts.'],
- ['BX-33','Weiss Tiger 3-60U','Booster','BX',['Weiss Tiger||3-60|U']],
- ['BX-34','Cobalt Dragoon 2-60C','Starter','BX',['Cobalt Dragoon||2-60|C']],
- ['BX-35','Random Booster Vol. 4','Random Booster','BX',['Black Shell||4-60|D'],'Main combo only. Add random pulls under Parts.'],
- ['BX-36','Random Booster Whale Wave Select','Random Booster','BX',['Whale Wave||5-80|E'],'Main combo only. Add random pulls under Parts.'],
- ['BX-38','Crimson Garuda 4-70TP','Booster','BX',['Crimson Garuda||4-70|TP']],
- ['BX-39','Random Booster Shelter Drake Select','Random Booster','BX',['Shelter Drake|||'],'Blade only. Add the ratchet, bit and random pulls under Parts.'],
- ['BX-44','Tricera Press M-85BS','Booster','BX',['Tricera Press||M-85|BS']],
- ['BX-45','Samurai Calibur 6-70M','Booster','BX',['Samurai Calibur||6-70|M']],
- ['BX-46','Battle Entry Set Infinity','Set','BX',[],'Add the parts you got under Parts.'],
- ['BX-49','Dran Strike 4-50FF','Booster','BX',['Dran Strike||4-50|FF']],
- ['UX-01','Dran Buster 1-60A','Starter','UX',['Dran Buster||1-60|A']],
- ['UX-02','Hells Hammer 3-70H','Starter','UX',['Hells Hammer||3-70|H']],
- ['UX-03','Wizard Rod 5-70DB','Booster','UX',['Wizard Rod||5-70|DB']],
- ['UX-04','Battle Entry Set U','Set','UX',[],'Add the parts you got under Parts.'],
- ['UX-05','Random Booster Shinobi Shadow Select','Random Booster','UX',['Shinobi Shadow||1-80|MN'],'Main combo only. Add random pulls under Parts.'],
- ['UX-06','Leon Crest 7-60GN','Booster','UX',['Leon Crest||7-60|GN']],
- ['UX-07','Phoenix Rudder Deck Set','Deck Set','UX',['Phoenix Rudder||9-70|G'],'Main combo only. Add the other two combos under Parts.'],
- ['UX-08','Silver Wolf 3-80FB','Starter','UX',['Silver Wolf||3-80|FB']],
- ['UX-09','Samurai Saber 2-70L','Booster','UX',['Samurai Saber||2-70|L']],
- ['UX-10','Customize Set U','Set','UX',['Knight Mail||3-85|BS'],'Main combo only. Add the extra parts under Parts.'],
- ['UX-11','Impact Drake 9-60LR','Starter','UX',['Impact Drake||9-60|LR']],
- ['UX-12','Random Booster Vol. 5','Random Booster','UX',['Ghost Circle||0-80|GB'],'Main combo only. Add random pulls under Parts.'],
- ['UX-13','Golem Rock 1-60UN','Booster','UX',['Golem Rock||1-60|UN']],
- ['UX-14','Scorpio Spear 0-70Z','Booster','UX',['Scorpio Spear||0-70|Z']],
- ['UX-15','Shark Scale Deck Set','Deck Set','UX',['Shark Scale||4-50|UF'],'Main combo only. Add the other two combos under Parts.'],
- ['UX-16','Random Booster Clock Mirage Select','Random Booster','UX',['Clock Mirage|||'],'Blade only. Add the ratchet, bit and random pulls under Parts.'],
- ['UX-17','Meteor Dragoon 3-70J','Booster','UX',['Meteor Dragoon||3-70|J']],
- ['UX-18','Random Booster Vol. 8','Random Booster','UX',['Mummy Curse||7-55|W'],'Main combo only. Add random pulls under Parts.'],
- ['UX-19','Bullet Griffon','Booster','UX',['Bullet Griffon|||'],'Blade only. Add the other parts under Parts.'],
- ['UX-20','Glory Valkyrie','Booster','UX',['Glory Valkyrie|||'],'Blade only. Add the other parts under Parts.'],
- ['CX-01','Dran Brave S6-60V','Starter','CX',['Dran Brave|S|6-60|V']],
- ['CX-02','Wizard Arc R4-55LO','Booster','CX',['Wizard Arc|R|4-55|LO']],
- ['CX-03','Perseus Dark B6-80W','Booster','CX',['Perseus Dark|B|6-80|W']],
- ['CX-04','Battle Entry Set C','Set','CX',[],'Add the parts you got under Parts.'],
- ['CX-05','Random Booster Vol. 6','Random Booster','CX',['Hells Reaper|T|4-70|K'],'Main combo only. Add random pulls under Parts.'],
- ['CX-06','Random Booster Fox Brush Select','Random Booster','CX',['Fox Brush|J|9-70|GR'],'Main combo only. Add random pulls under Parts.'],
- ['CX-07','Pegasus Blast ATr','Starter','CX',['Pegasus Blast|A||Tr'],'Turbo is a ratchet and bit in one piece.'],
- ['CX-08','Random Booster Vol. 7','Random Booster','CX',['Cerberus Flame|W|5-80|WB'],'Main combo only. Add random pulls under Parts.'],
- ['CX-09','Sol Eclipse D5-70TK','Booster','CX',['Sol Eclipse|D|5-70|TK']],
- ['CX-10','Wolf Hunt F0-60DB','Booster','CX',['Wolf Hunt|F|0-60|DB']],
- ['CX-11','Emperor Might Deck Set','Deck Set','CX',['Emperor Might|||'],'Blade only. Add the rest under Parts.'],
- ['CX-13','Bahamut Bliz BK1-50I','Booster','CX',['Bahamut Bliz|BK|1-50|I']],
- ['CX-14','Knight Fortress GV8-70UN','Booster','CX',['Knight Fortress|GV|8-70|UN']],
- ['CX-15','Ragna Rage FE4-55Y','Booster','CX',['Ragna Rage|FE|4-55|Y']],
- ['CX-17','Random Booster Vol. 10','Random Booster','CX',['Unicorn Delta|PO|3-60|GU'],'Main combo only. Add random pulls under Parts.'],
- ['CX-18','Brachio Whip OW5-70Nr','Booster','CX',['Brachio Whip|OW|5-70|Nr']],
- ['BXG-01','Dranzer Spiral 3-80T','Special','Other',['Dranzer Spiral||3-80|T']],
- ['Event','Cobalt Drake 4-60F','Event','Other',['Cobalt Drake||4-60|F']],
- ['Event','Phoenix Feather 3-60F','Event','Other',['Phoenix Feather||3-60|F']],
- ['Event','Croc Crunch 2-60Q','Event','Other',['Croc Crunch||2-60|Q']],
- ['Event','Mammoth Tusk 2-80E','Event','Other',['Mammoth Tusk||2-80|E']],
- ['Event','Samurai Steel 5-70GF','Event','Other',['Samurai Steel||5-70|GF']],
- ['Event','Shark Edge 5-60GF (Metal Coat)','Event','Other',['Shark Edge||5-60|GF']],
- ['Event','Leon Claw 5-60P (Metal Coat)','Event','Other',['Leon Claw||5-60|P']],
- ['Event','Hells Scythe 3-80F','Event','Other',['Hells Scythe||3-80|F']],
- ['Event','Wyvern Hover 2-80GN','Event','Other',['Wyvern Hover||2-80|GN']],
- ['Event','Orochi Cluster 6-60LF','Event','Other',['Orochi Cluster||6-60|LF']],
+ ["BX-01", "Dran Sword 3-60F", "Starter", "BX", ["Dran Sword||3-60|F"]],
+ ["BX-02", "Hells Scythe 4-60T", "Starter", "BX", ["Hells Scythe||4-60|T"]],
+ ["BX-03", "Wizard Arrow 4-80B", "Starter", "BX", ["Wizard Arrow||4-80|B"]],
+ ["BX-04", "Knight Shield 3-80N", "Starter", "BX", ["Knight Shield||3-80|N"]],
+ ["BX-05", "Wizard Arrow 4-80B", "Booster", "BX", ["Wizard Arrow||4-80|B"]],
+ ["BX-06", "Knight Shield 3-80N", "Booster", "BX", ["Knight Shield||3-80|N"]],
+ ["BX-07", "Start Dash Set", "Set", "BX", ["Dran Sword||3-60|F"]],
+ ["BX-08", "3on3 Deck Set", "Deck Set", "BX", ["Hells Scythe||3-80|B", "Wizard Arrow||4-60|N", "Knight Shield||4-80|T"]],
+ ["BX-13", "Knight Lance 4-80HN", "Booster", "BX", ["Knight Lance||4-80|HN"]],
+ ["BX-14", "Random Booster Vol. 1: Shark Edge 3-60LF", "Random Booster", "BX", ["Shark Edge||3-60|LF"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["BX-14", "Random Booster Vol. 1: Shark Edge 4-80N", "Random Booster", "BX", ["Shark Edge||4-80|N"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-14", "Random Booster Vol. 1: Dran Sword 3-80B", "Random Booster", "BX", ["Dran Sword||3-80|B"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-14", "Random Booster Vol. 1: Hells Scythe 4-80LF", "Random Booster", "BX", ["Hells Scythe||4-80|LF"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-14", "Random Booster Vol. 1: Knight Shield 4-60LF", "Random Booster", "BX", ["Knight Shield||4-60|LF"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-14", "Random Booster Vol. 1: Wizard Arrow 3-60T", "Random Booster", "BX", ["Wizard Arrow||3-60|T"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-15", "Leon Claw 5-60P", "Starter", "BX", ["Leon Claw||5-60|P"]],
+ ["BX-16", "Random Booster Viper Tail Select: Viper Tail 5-80O", "Random Booster", "BX", ["Viper Tail||5-80|O"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-16", "Random Booster Viper Tail Select: Viper Tail 4-60F", "Random Booster", "BX", ["Viper Tail||4-60|F"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-16", "Random Booster Viper Tail Select: Viper Tail 3-80HN", "Random Booster", "BX", ["Viper Tail||3-80|HN"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-17", "Battle Entry Set", "Set", "BX", ["Dran Sword||3-60|F", "Wizard Arrow||4-80|B"]],
+ ["BX-19", "Rhino Horn 3-80S", "Booster", "BX", ["Rhino Horn||3-80|S"]],
+ ["BX-20", "Dran Dagger Deck Set", "Deck Set", "BX", ["Dran Dagger||4-60|R", "Knight Shield||5-80|T", "Shark Edge||3-80|F"]],
+ ["BX-21", "Hells Chain Deck Set", "Deck Set", "BX", ["Hells Chain||5-60|HT", "Knight Lance||3-60|LF", "Wizard Arrow||4-80|N"]],
+ ["BX-22", "Dran Sword 3-60F Entry Package", "Set", "BX", ["Dran Sword||3-60|F"]],
+ ["BX-23", "Phoenix Wing 9-60GF", "Starter", "BX", ["Phoenix Wing||9-60|GF"]],
+ ["BX-24", "Random Booster Vol. 2: Wyvern Gale 5-80GB", "Random Booster", "BX", ["Wyvern Gale||5-80|GB"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["BX-24", "Random Booster Vol. 2: Wyvern Gale 3-60T", "Random Booster", "BX", ["Wyvern Gale||3-60|T"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-24", "Random Booster Vol. 2: Knight Lance 4-60GB", "Random Booster", "BX", ["Knight Lance||4-60|GB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-24", "Random Booster Vol. 2: Viper Tail 5-60F", "Random Booster", "BX", ["Viper Tail||5-60|F"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-24", "Random Booster Vol. 2: Leon Claw 3-80HN", "Random Booster", "BX", ["Leon Claw||3-80|HN"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-24", "Random Booster Vol. 2: Wizard Arrow 4-80GB", "Random Booster", "BX", ["Wizard Arrow||4-80|GB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-26", "Unicorn Sting 5-60GP", "Booster", "BX", ["Unicorn Sting||5-60|GP"]],
+ ["BX-27", "Random Booster Sphinx Cowl Select: Sphinx Cowl 9-80GN", "Random Booster", "BX", ["Sphinx Cowl||9-80|GN"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-27", "Random Booster Sphinx Cowl Select: Sphinx Cowl 4-80HT", "Random Booster", "BX", ["Sphinx Cowl||4-80|HT"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-27", "Random Booster Sphinx Cowl Select: Sphinx Cowl 5-60O", "Random Booster", "BX", ["Sphinx Cowl||5-60|O"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-31", "Random Booster Vol. 3: Tyranno Beat 4-70Q", "Random Booster", "BX", ["Tyranno Beat||4-70|Q"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["BX-31", "Random Booster Vol. 3: Tyranno Beat 3-60S", "Random Booster", "BX", ["Tyranno Beat||3-60|S"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-31", "Random Booster Vol. 3: Hells Chain 9-80O", "Random Booster", "BX", ["Hells Chain||9-80|O"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-31", "Random Booster Vol. 3: Dran Dagger 4-70P", "Random Booster", "BX", ["Dran Dagger||4-70|P"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-31", "Random Booster Vol. 3: Shark Edge 1-60Q", "Random Booster", "BX", ["Shark Edge||1-60|Q"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-31", "Random Booster Vol. 3: Rhino Horn 5-80Q", "Random Booster", "BX", ["Rhino Horn||5-80|Q"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-33", "Weiss Tiger 3-60U", "Booster", "BX", ["Weiss Tiger||3-60|U"]],
+ ["BX-34", "Cobalt Dragoon 2-60C", "Starter", "BX", ["Cobalt Dragoon||2-60|C"]],
+ ["BX-35", "Random Booster Vol. 4: Black Shell 4-60D", "Random Booster", "BX", ["Black Shell||4-60|D"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-35", "Random Booster Vol. 4: Black Shell 9-80B", "Random Booster", "BX", ["Black Shell||9-80|B"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-35", "Random Booster Vol. 4: Unicorn Sting 3-70D", "Random Booster", "BX", ["Unicorn Sting||3-70|D"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-35", "Random Booster Vol. 4: Wizard Rod 1-60R", "Random Booster", "BX", ["Wizard Rod||1-60|R"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-35", "Random Booster Vol. 4: Phoenix Wing 5-80H", "Random Booster", "BX", ["Phoenix Wing||5-80|H"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-35", "Random Booster Vol. 4: Viper Tail 5-70D", "Random Booster", "BX", ["Viper Tail||5-70|D"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-36", "Random Booster Whale Wave Select: Whale Wave 5-80E", "Random Booster", "BX", ["Whale Wave||5-80|E"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["BX-36", "Random Booster Whale Wave Select: Whale Wave 4-70HN", "Random Booster", "BX", ["Whale Wave||4-70|HN"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-36", "Random Booster Whale Wave Select: Whale Wave 3-80GB", "Random Booster", "BX", ["Whale Wave||3-80|GB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-37", "Double Xtreme Stadium Set", "Set", "BX", ["Bear Scratch||5-60|F"]],
+ ["BX-38", "Crimson Garuda 4-70TP", "Booster", "BX", ["Crimson Garuda||4-70|TP"]],
+ ["BX-39", "Random Booster Shelter Drake Select: Shelter Drake 7-80GP", "Random Booster", "BX", ["Shelter Drake||7-80|GP"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["BX-39", "Random Booster Shelter Drake Select: Shelter Drake 5-70O", "Random Booster", "BX", ["Shelter Drake||5-70|O"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-39", "Random Booster Shelter Drake Select: Shelter Drake 3-60D", "Random Booster", "BX", ["Shelter Drake||3-60|D"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-44", "Tricera Press M-85BS", "Booster", "BX", ["Tricera Press||M-85|BS"]],
+ ["BX-45", "Samurai Calibur 6-70M", "Booster", "BX", ["Samurai Calibur||6-70|M"]],
+ ["BX-46", "Battle Entry Set Infinity", "Set", "BX", ["Cobalt Drake||9-60|R", "Goat Tackle||7-70|T"]],
+ ["BX-48", "Random Booster Vol. 9: Cobalt Dragoon 9-80F", "Random Booster", "BX", ["Cobalt Dragoon||9-80|F"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-48", "Random Booster Vol. 9: Shark Edge 4-70E", "Random Booster", "BX", ["Shark Edge||4-70|E"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-48", "Random Booster Vol. 9: Mammoth Tusk 7-60S", "Random Booster", "BX", ["Mammoth Tusk||7-60|S"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-48", "Random Booster Vol. 9: Hells Scythe 3-85GB", "Random Booster", "BX", ["Hells Scythe||3-85|GB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-48", "Random Booster Vol. 9: Dran Buster 2-80Q", "Random Booster", "BX", ["Dran Buster||2-80|Q"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-49", "Dran Strike 4-50FF", "Starter", "BX", ["Dran Strike||4-50|FF"]],
+ ["BX-50", "Random Booster Vol. 11: Heaven's Ring 0-80DS", "Random Booster", "BX", ["Heaven's Ring||0-80|DS"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-50", "Random Booster Vol. 11: Heaven's Ring 6-60TP", "Random Booster", "BX", ["Heaven's Ring||6-60|TP"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-50", "Random Booster Vol. 11: Impact Drake 7-55FB", "Random Booster", "BX", ["Impact Drake||7-55|FB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-50", "Random Booster Vol. 11: Ghost Circle M-85DS", "Random Booster", "BX", ["Ghost Circle||M-85|DS"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-50", "Random Booster Vol. 11: Wolf Flame D9-65L", "Random Booster", "BX", ["Wolf Flame|D|9-65|L"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-50", "Random Booster Vol. 11: Cerberus Reaper B0-80WB", "Random Booster", "BX", ["Cerberus Reaper|B|0-80|WB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-52", "Luster Dragoon 6-60LC", "Starter", "BX", ["Luster Dragoon||6-60|LC"]],
+ ["BX-53", "All In One Set", "Set", "BX", ["Aero Pegasus||3-70|A", "Wizard Arrow||4-80|B", "Knight Shield||3-80|N"]],
+ ["BX-54", "Siegsuperion 0-70LP", "Booster", "BX", ["Siegsuperion||0-70|LP"]],
+ ["BX-55", "Random Booster Vol. 12: Horus Shatter 3-85MO", "Random Booster", "BX", ["Horus Shatter||3-85|MO"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-55", "Random Booster Vol. 12: Horus Shatter 1-60BS", "Random Booster", "BX", ["Horus Shatter||1-60|BS"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-55", "Random Booster Vol. 12: Leon Fang T9-65HT", "Random Booster", "BX", ["Leon Fang|T|9-65|HT"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-55", "Random Booster Vol. 12: Fox Blast R6-70A", "Random Booster", "BX", ["Fox Blast|R|6-70|A"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-55", "Random Booster Vol. 12: Tricera Press 4-60DS", "Random Booster", "BX", ["Tricera Press||4-60|DS"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["BX-55", "Random Booster Vol. 12: Clock Mirage 4-55MO", "Random Booster", "BX", ["Clock Mirage||4-55|MO"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-01", "Dran Buster 1-60A", "Starter", "UX", ["Dran Buster||1-60|A"]],
+ ["UX-02", "Hells Hammer 3-70H", "Starter", "UX", ["Hells Hammer||3-70|H"]],
+ ["UX-03", "Wizard Rod 5-70DB", "Booster", "UX", ["Wizard Rod||5-70|DB"]],
+ ["UX-04", "Battle Entry Set U", "Set", "UX", ["Dran Buster||1-60|A", "Wizard Rod||5-70|DB"]],
+ ["UX-05", "Random Booster Shinobi Shadow Select: Shinobi Shadow 1-80MN", "Random Booster", "UX", ["Shinobi Shadow||1-80|MN"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["UX-05", "Random Booster Shinobi Shadow Select: Shinobi Shadow 9-60LF", "Random Booster", "UX", ["Shinobi Shadow||9-60|LF"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-05", "Random Booster Shinobi Shadow Select: Shinobi Shadow 3-70GP", "Random Booster", "UX", ["Shinobi Shadow||3-70|GP"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-06", "Leon Crest 7-60GN", "Booster", "UX", ["Leon Crest||7-60|GN"]],
+ ["UX-07", "Phoenix Rudder Deck Set", "Deck Set", "UX", ["Phoenix Rudder||9-70|G", "Sphinx Cowl||1-80|GF", "Wyvern Gale||2-60|S"]],
+ ["UX-08", "Silver Wolf 3-80FB", "Starter", "UX", ["Silver Wolf||3-80|FB"]],
+ ["UX-09", "Samurai Saber 2-70L", "Starter", "UX", ["Samurai Saber||2-70|L"]],
+ ["UX-10", "Customize Set U", "Set", "UX", ["Knight Mail||3-85|BS", "Ptera Swing|||", "Hells Hammer|||", "Tyranno Beat|||", "||1-60|", "||7-70|", "|||B", "|||MN", "|||P", "|||RA", "|||R"]],
+ ["UX-11", "Impact Drake 9-60LR", "Starter", "UX", ["Impact Drake||9-60|LR"]],
+ ["UX-12", "Random Booster Vol. 5: Ghost Circle 0-80GB", "Random Booster", "UX", ["Ghost Circle||0-80|GB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-12", "Random Booster Vol. 5: Ghost Circle 4-60H", "Random Booster", "UX", ["Ghost Circle||4-60|H"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-12", "Random Booster Vol. 5: Shinobi Shadow 3-80F", "Random Booster", "UX", ["Shinobi Shadow||3-80|F"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-12", "Random Booster Vol. 5: Leon Claw 0-80E", "Random Booster", "UX", ["Leon Claw||0-80|E"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-12", "Random Booster Vol. 5: Phoenix Feather 2-60N", "Random Booster", "UX", ["Phoenix Feather||2-60|N"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-12", "Random Booster Vol. 5: Wyvern Gale 0-80C", "Random Booster", "UX", ["Wyvern Gale||0-80|C"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-13", "Golem Rock 1-60UN", "Booster", "UX", ["Golem Rock||1-60|UN"]],
+ ["UX-14", "Scorpio Spear 0-70Z", "Starter", "UX", ["Scorpio Spear||0-70|Z"]],
+ ["UX-15", "Shark Scale Deck Set", "Deck Set", "UX", ["Shark Scale||4-50|UF", "Tyranno Roar||1-70|L", "Hells Brave|J|3-60|GF"]],
+ ["UX-16", "Random Booster Clock Mirage Select: Clock Mirage 9-65B", "Random Booster", "UX", ["Clock Mirage||9-65|B"], "Random booster: each box has one of these. Add the ones you pulled. Comes in 3 colours."],
+ ["UX-17", "Meteor Dragoon 3-70J", "Starter", "UX", ["Meteor Dragoon||3-70|J"]],
+ ["UX-18", "Random Booster Vol. 8: Mummy Curse 7-55W", "Random Booster", "UX", ["Mummy Curse||7-55|W"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["UX-18", "Random Booster Vol. 8: Mummy Curse 4-60C", "Random Booster", "UX", ["Mummy Curse||4-60|C"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-18", "Random Booster Vol. 8: Pegasus Brush M3-85W", "Random Booster", "UX", ["Pegasus Brush|M|3-85|W"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-18", "Random Booster Vol. 8: Sol Brave C9-70TP", "Random Booster", "UX", ["Sol Brave|C|9-70|TP"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-18", "Random Booster Vol. 8: Dran Dagger 7-55G", "Random Booster", "UX", ["Dran Dagger||7-55|G"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-18", "Random Booster Vol. 8: Weiss Tiger 4-80LR", "Random Booster", "UX", ["Weiss Tiger||4-80|LR"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["UX-19", "Bullet Griffon H", "Starter", "UX", ["Bullet Griffon|||H"]],
+ ["UX-20", "Glory Valkyrie LF", "Starter", "UX", ["Glory Valkyrie|||LF"]],
+ ["UX-21", "Hells Nether Deck Set", "Deck Set", "UX", ["Hells Nether|||Z", "Silver Wolf||9-70|R", "Wyvern Hover||8-80|B"]],
+ ["UX-22", "Vanish Lucifer WW", "Starter", "UX", ["Vanish Lucifer|||WW"]],
+ ["CX-01", "Dran Brave S6-60V", "Starter", "CX", ["Dran Brave|S|6-60|V"]],
+ ["CX-02", "Wizard Arc R4-55LO", "Starter", "CX", ["Wizard Arc|R|4-55|LO"]],
+ ["CX-03", "Perseus Dark B6-80W", "Booster", "CX", ["Perseus Dark|B|6-80|W"]],
+ ["CX-04", "Battle Entry Set C", "Set", "CX", ["Dran Brave|S|6-60|V", "Perseus Dark|B|6-80|W"]],
+ ["CX-05", "Random Booster Vol. 6: Hells Reaper T4-70K", "Random Booster", "CX", ["Hells Reaper|T|4-70|K"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["CX-05", "Random Booster Vol. 6: Rhino Reaper C4-55D", "Random Booster", "CX", ["Rhino Reaper|C|4-55|D"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["CX-05", "Random Booster Vol. 6: Hells Arc T3-85O", "Random Booster", "CX", ["Hells Arc|T|3-85|O"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-05", "Random Booster Vol. 6: Leon Crest 9-80K", "Random Booster", "CX", ["Leon Crest||9-80|K"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-05", "Random Booster Vol. 6: Phoenix Rudder 4-70LF", "Random Booster", "CX", ["Phoenix Rudder||4-70|LF"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-05", "Random Booster Vol. 6: Whale Wave 7-60K", "Random Booster", "CX", ["Whale Wave||7-60|K"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-06", "Random Booster Fox Brush Select: Fox Brush J9-70GR", "Random Booster", "CX", ["Fox Brush|J|9-70|GR"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["CX-06", "Random Booster Fox Brush Select: Fox Brush J0-80DB", "Random Booster", "CX", ["Fox Brush|J|0-80|DB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-06", "Random Booster Fox Brush Select: Fox Brush J2-60U", "Random Booster", "CX", ["Fox Brush|J|2-60|U"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-07", "Pegasus Blast ATr", "Starter", "CX", ["Pegasus Blast|A||Tr"]],
+ ["CX-08", "Random Booster Vol. 7: Cerberus Flame W5-80WB", "Random Booster", "CX", ["Cerberus Flame|W|5-80|WB"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["CX-08", "Random Booster Vol. 7: Whale Flame M3-85HT", "Random Booster", "CX", ["Whale Flame|M|3-85|HT"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["CX-08", "Random Booster Vol. 7: Cerberus Dark W1-60F", "Random Booster", "CX", ["Cerberus Dark|W|1-60|F"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-08", "Random Booster Vol. 7: Dran Buster 5-80MN", "Random Booster", "CX", ["Dran Buster||5-80|MN"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-08", "Random Booster Vol. 7: Black Shell 7-70WB", "Random Booster", "CX", ["Black Shell||7-70|WB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-08", "Random Booster Vol. 7: Cobalt Dragoon 4-55WB", "Random Booster", "CX", ["Cobalt Dragoon||4-55|WB"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-09", "Sol Eclipse D5-70TK", "Starter", "CX", ["Sol Eclipse|D|5-70|TK"]],
+ ["CX-10", "Wolf Hunt F0-60DB", "Booster", "CX", ["Wolf Hunt|F|0-60|DB"]],
+ ["CX-11", "Emperor Might Deck Set", "Deck Set", "CX", ["Emperor Might|H||Op", "Golem Rock||M-85|HN", "Shark Gill||5-60|FB"]],
+ ["CX-12", "Phoenix Flare Z9-80WW", "Booster", "CX", ["Phoenix Flare|Z|9-80|WW"]],
+ ["CX-13", "Bahamut Blitz BK1-50I", "Starter", "CX", ["Bahamut Blitz|K|1-50|I|B"]],
+ ["CX-14", "Knight Fortress GV8-70UN", "Starter", "CX", ["Knight Fortress|V|8-70|UN|G"]],
+ ["CX-15", "Ragna Rage FE4-55Y", "Booster", "CX", ["Ragna Rage|E|4-55|Y|F"]],
+ ["CX-16", "Start Dash Set C", "Set", "CX", ["Bahamut Blitz|K|1-50|I|B"]],
+ ["CX-17", "Random Booster Vol. 10: Unicorn Delta PO3-60GU", "Random Booster", "CX", ["Unicorn Delta|O|3-60|GU|P"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["CX-17", "Random Booster Vol. 10: Unicorn Delta PO1-80GR", "Random Booster", "CX", ["Unicorn Delta|O|1-80|GR|P"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-17", "Random Booster Vol. 10: Samurai Saber 9-65LO", "Random Booster", "CX", ["Samurai Saber||9-65|LO"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-17", "Random Booster Vol. 10: Hells Hammer 3-85GU", "Random Booster", "CX", ["Hells Hammer||3-85|GU"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-17", "Random Booster Vol. 10: Tyranno Beat 3-60N", "Random Booster", "CX", ["Tyranno Beat||3-60|N"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-17", "Random Booster Vol. 10: Crimson Garuda 7-80GU", "Random Booster", "CX", ["Crimson Garuda||7-80|GU"], "Random booster: each box has one of these. Add the ones you pulled."],
+ ["CX-18", "Random Booster Brachio Whip Select: Brachio Whip OW5-70Nr", "Random Booster", "CX", ["Brachio Whip|W|5-70|Nr|O"], "Random booster: each box has one of these. Add the ones you pulled. Comes in 3 colours."],
+ ["CX-19", "Random Booster Croco Tread Select: Croco Tread TQ5-50GN", "Random Booster", "CX", ["Croco Tread|Q|5-50|GN|T"], "Random booster: each box has one of these. Add the ones you pulled. Comes in 3 colours."],
+ ["CX-20", "Customize Set C", "Set", "CX", ["Phoenix Force|H|M-65|MT|W", "Hells Scythe|||", "Wizard Rod|||", "Shark Scale|||", "||1-70|", "||8-80|", "|||K", "|||LR", "|||HN", "|||LO", "|||UF"]],
+ // ---- Limited, event and collab releases ----
+ ["Limited", "Dran Sword 3-60F", "Limited", "Other", ["Dran Sword||3-60|F"]],
+ ["Limited", "Hells Scythe 4-60T", "Limited", "Other", ["Hells Scythe||4-60|T"]],
+ ["Limited", "Dranzer Spiral 3-80T", "Limited", "Other", ["Dranzer Spiral||3-80|T"]],
+ ["Limited", "Cobalt Drake 4-60F (Metal Coat: Blue)", "Limited", "Other", ["Cobalt Drake||4-60|F"]],
+ ["Limited", "Hells Scythe 4-60T (Metal Coat: Gold)", "Limited", "Other", ["Hells Scythe||4-60|T"]],
+ ["Limited", "Dran Sword 3-60F (Metal Coat: Bronze)", "Limited", "Other", ["Dran Sword||3-60|F"]],
+ ["Limited", "Dran Sword 3-60F (Metal Coat: Silver)", "Limited", "Other", ["Dran Sword||3-60|F"]],
+ ["Limited", "Dran Sword 3-60F (Metal Coat: Gold)", "Limited", "Other", ["Dran Sword||3-60|F"]],
+ ["Limited", "Phoenix Wing 9-60GF", "Limited", "Other", ["Phoenix Wing||9-60|GF"]],
+ ["Limited", "Hells Scythe 3-80F (SP X Bey)", "Limited", "Other", ["Hells Scythe||3-80|F"]],
+ ["Limited", "Dran Sword 3-60F (Sushiro Ver.)", "Limited", "Other", ["Dran Sword||3-60|F"]],
+ ["Limited", "Leon Claw 5-60P (Metal Coat: Gold)", "Limited", "Other", ["Leon Claw||5-60|P"]],
+ ["Limited", "Shark Edge 5-60GF (Metal Coat: Blue)", "Limited", "Other", ["Shark Edge||5-60|GF"]],
+ ["Limited", "Driger Slash 4-80P", "Limited", "Other", ["Driger Slash||4-80|P"]],
+ ["Limited", "Hells Chain 5-60HT (Metal Coat: Black)", "Limited", "Other", ["Hells Chain||5-60|HT"]],
+ ["Limited", "Dran Buster 1-60A (Metal Coat: Red)", "Limited", "Other", ["Dran Buster||1-60|A"]],
+ ["Limited", "Aero Pegasus 3-70A", "Limited", "Other", ["Aero Pegasus||3-70|A"]],
+ ["Limited", "Dran Dagger 2-80GP (Metal Coat: Black Giants)", "Limited", "Other", ["Dran Dagger||2-80|GP"]],
+ ["Limited", "Dranzer Spiral 3-80T (Black Version)", "Limited", "Other", ["Dranzer Spiral||3-80|T"]],
+ ["Limited", "Cobalt Dragoon 2-60C (Metal Coat: Black)", "Limited", "Other", ["Cobalt Dragoon||2-60|C"]],
+ ["Limited", "Random Booster Lightning L-Drago 1-60F: Lightning L-Drago 1-60F (Upper Type)", "Random Booster", "Other", ["Lightning L-Drago (Upper)||1-60|F"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["Limited", "Random Booster Lightning L-Drago 1-60F: Lightning L-Drago 1-60F (Rapid-Hit Type)", "Random Booster", "Other", ["Lightning L-Drago (Rapid)||1-60|F"], "Random booster: each box has one of these. Add the ones you pulled. Prize (rarer) pull."],
+ ["Limited", "Dran Deck Starter", "Limited", "Other", ["Dran Sword||4-80|DB", "Dran Dagger||9-60|LF", "Dran Buster||3-70|N"]],
+ ["Limited", "Shinobi Knife 4-60LF (Metal Coat: Blue)", "Limited", "Other", ["Shinobi Knife||4-60|LF"]],
+ ["Limited", "Phoenix Wing 9-80DB (Bladers Select Bey)", "Limited", "Other", ["Phoenix Wing||9-80|DB"]],
+ ["Limited", "Cobalt Drake 4-60F (Clear Ver.)", "Limited", "Other", ["Cobalt Drake||4-60|F"]],
+ ["Limited", "Dran Buster 1-60A (Color Choice Booster)", "Limited", "Other", ["Dran Buster||1-60|A"]],
+ ["Limited", "Draciel Shield 7-60D", "Limited", "Other", ["Draciel Shield||7-60|D"]],
+ ["Limited", "Dran Buster 1-60A (Metal Coat: Blue FC Barcelona Version)", "Limited", "Other", ["Dran Buster||1-60|A"]],
+ ["Limited", "Bey Kick Off Set (FC Barcelona Version)", "Limited", "Other", ["Hells Hammer||3-70|H"]],
+ ["Limited", "Croco Crunch 2-60Q", "Limited", "Other", ["Croc Crunch||2-60|Q"]],
+ ["Limited", "Phoenix Wing 9-60GF (Metal Coat: Black Tatsuya Kitani Version)", "Limited", "Other", ["Phoenix Wing||9-60|GF"]],
+ ["Limited", "Beyblade 25th Anniversary Set", "Limited", "Other", ["Dragoon Storm||4-60|RA", "Storm Pegasis||3-70|RA", "Victory Valkyrie||2-60|RA", "Dran Sword||3-60|F"]],
+ ["Limited", "Mammoth Tusk 2-80E (Metal Coat: Black)", "Limited", "Other", ["Mammoth Tusk||2-80|E"]],
+ ["Limited", "Xeno Xcalibur 3-60GF", "Limited", "Other", ["Xeno Xcalibur||3-60|GF"]],
+ ["Limited", "Iron Man and Thanos Multipack Set", "Limited", "Other", ["Iron Man||4-80|B", "Thanos||4-60|P"]],
+ ["Limited", "Spider-Man and Venom Multipack Set", "Limited", "Other", ["Spider-Man||3-60|F", "Venom||3-80|N"]],
+ ["Limited", "Luke Skywalker and Darth Vader Multipack Set", "Limited", "Other", ["Luke Skywalker||4-80|B", "Darth Vader||4-60|P"]],
+ ["Limited", "The Mandalorian and Moff Gideon Multipack Set", "Limited", "Other", ["The Mandalorian||3-60|F", "Moff Gideon||3-80|N"]],
+ ["Limited", "Optimus Primal and Starscream Multipack Set", "Limited", "Other", ["Optimus Primal||3-60|F", "Starscream||3-80|N"]],
+ ["Limited", "Optimus Prime and Megatron Multipack Set", "Limited", "Other", ["Optimus Prime||4-60|P", "Megatron||4-80|B"]],
+ ["Limited", "Samurai Steel 5-70GF", "Limited", "Other", ["Samurai Steel||5-70|GF"]],
+ ["Limited", "Valkyrie Volt S4-70V (Metal Coat: Gold)", "Limited", "Other", ["Valkyrie Volt|S|4-70|V"]],
+ ["Limited", "Knight Mail 3-85BS (Metal Coat: Navy)", "Limited", "Other", ["Knight Mail||3-85|BS"]],
+ ["Limited", "Rock Leone 6-80GN", "Limited", "Other", ["Rock Leone||6-80|GN"]],
+ ["Limited", "Spinosaurus and Quetzalcoatlus Multipack Set", "Limited", "Other", ["Spinosaurus||3-85|A", "Quetzalcoatlus||4-55|D"]],
+ ["Limited", "T. Rex and Mosasaurus Multipack Set", "Limited", "Other", ["T-Rex||1-80|GB", "Mosasaurus||9-60|U"]],
+ ["Limited", "Pegasus Blast ATr (Metal Coat: Red)", "Limited", "Other", ["Pegasus Blast|A||Tr"]],
+ ["Limited", "Wizard Arc R4-55LO (Metal Coat: Black)", "Limited", "Other", ["Wizard Arc|R|4-55|LO"]],
+ ["Limited", "Wyvern Hover 2-80GN", "Limited", "Other", ["Wyvern Hover||2-80|GN"]],
+ ["Limited", "Wyvern Hover 2-80GN (Metal Coat: Violet)", "Limited", "Other", ["Wyvern Hover||2-80|GN"]],
+ ["Limited", "Leon Fang T4-60A (Red Ver.)", "Limited", "Other", ["Leon Fang|T|4-60|A"]],
+ ["Limited", "Dragoon Storm 4-60RA", "Limited", "Other", ["Dragoon Storm||4-60|RA"]],
+ ["Limited", "Orochi Cluster 6-60LF", "Limited", "Other", ["Orochi Cluster||6-60|LF"]],
+ ["Limited", "Samurai Saber 2-70L (Metal Coat: Orange)", "Limited", "Other", ["Samurai Saber||2-70|L"]],
+ ["Limited", "Shark Edge 2-60GP (Metal Coat: Black Fishing Spirits Wonder Version)", "Limited", "Other", ["Shark Edge||2-60|GP"]],
+ ["Limited", "Aero Pegasus 3-70A (Red Ver.)", "Limited", "Other", ["Aero Pegasus||3-70|A"]],
+ ["Limited", "Whale Wave 1-80GF (Metal Coat: Blue Fishing Spirits Wonder Version)", "Limited", "Other", ["Whale Wave||1-80|GF"]],
+ ["Limited", "Dran Sword 1-60V (Metal Coat: Black J.League Ver.)", "Limited", "Other", ["Dran Sword||1-60|V"]],
+ ["Limited", "Cobalt Dragoon 9-60F (Metal Coat: White J.League Ver.)", "Limited", "Other", ["Cobalt Dragoon||9-60|F"]],
+ ["Limited", "Storm Spriggan 2-70M", "Limited", "Other", ["Storm Spriggan||2-70|M"]],
+ ["Limited", "Scorpio Spear 0-70Z (Metal Coat: Magenta)", "Limited", "Other", ["Scorpio Spear||0-70|Z"]],
+ ["Limited", "Dran Brave S6-60V (Metal Coat: Black)", "Limited", "Other", ["Dran Brave|S|6-60|V"]],
+ ["Limited", "Dran Arc S2-70K (Metal Coat: Blue)", "Limited", "Other", ["Dran Arc|S|2-70|K"]],
+ ["Limited", "Samurai Saber 5-60K (Metal Coat: Samurai Blue Japan National Football Team Ver.)", "Limited", "Other", ["Samurai Saber||5-60|K"]],
+ ["Limited", "Bucks Antlers B2-60D (Metal Coat: Orange)", "Limited", "Other", ["Bucks Antlers|B|2-60|D"]],
+ ["Limited", "Hornet Fort R7-60T (Metal Coat: Yellow)", "Limited", "Other", ["Hornet Fort|R|7-60|T"]],
+ ["Limited", "Kraken Wriggle S3-70O (Metal Coat: Blue)", "Limited", "Other", ["Kraken Wriggle|S|3-70|O"]],
+ ["Limited", "Drake Brave G4-70I (Metal Coat: Blue)", "Limited", "Other", ["Drake Brave|G|4-70|I"]],
+ ["Limited", "Storm Pegasis 3-70RA", "Limited", "Other", ["Storm Pegasis||3-70|RA"]],
+ ["Limited", "Dran Sword 3-60F (Version 2.0)", "Limited", "Other", ["Dran Sword||3-60|F"]],
+ ["Limited", "Glory Valkyrie LF (Metal Coat: Blue)", "Limited", "Other", ["Glory Valkyrie|||LF"]],
+ ["Limited", "Evangelion Deck Set", "Limited", "Other", ["Eva Arc|B|0-70|E", "Eva Brave|A|1-70|V", "Eva Brush|T|2-70|A"]],
+ ["Limited", "Tiga Rage FT3-60T", "Limited", "Other", ["Tiga Rage|T|3-60|T|F"]],
+ ["Limited", "Cyclops Eye 7-55FB (Metal Coat: Green)", "Limited", "Other", ["Cyclops Eye||7-55|FB"]],
+ ["Limited", "Meteor Dragoon 3-70J (Metal Coat: Orange)", "Limited", "Other", ["Meteor Dragoon||3-70|J"]],
+ ["Limited", "Bahamut Blitz BK1-50I (Metal Coat: Black)", "Limited", "Other", ["Bahamut Blitz|K|1-50|I|B"]],
  // ---- Hasbro (AU/US/UK shelves) ----
- ['Dual','Tail Viper 5-80O & Sword Dran 3-60F','Dual Pack','Hasbro',['Tail Viper||5-80|O','Sword Dran||3-60|F']],
- ['Dual','Knife Shinobi 4-80HN & Keel Shark 3-80F','Dual Pack','Hasbro',['Knife Shinobi||4-80|HN','Keel Shark||3-80|F']],
- ['Dual','Chain Incendio 5-60HT & Arrow Wizard 4-60N','Dual Pack','Hasbro',['Chain Incendio||5-60|HT','Arrow Wizard||4-60|N']],
- ['Dual','Yell Kong 3-60GB & Helm Knight 5-80T','Dual Pack','Hasbro',['Yell Kong||3-60|GB','Helm Knight||5-80|T']],
- ['Dual','Bite Croc 3-60LF & Sting Unicorn 4-60P','Dual Pack','Hasbro',['Bite Croc||3-60|LF','Sting Unicorn||4-60|P']],
- ['Dual','Gale Wyvern 5-80GB & Tail Viper 3-80HN','Dual Pack','Hasbro',['Gale Wyvern||5-80|GB','Tail Viper||3-80|HN']],
- ['Dual','Gale Wyvern 3-60T & Sword Dran 3-80B','Dual Pack','Hasbro',['Gale Wyvern||3-60|T','Sword Dran||3-80|B']],
- ['Dual','Beat Tyranno 4-70Q & Knife Shinobi 4-80HN','Dual Pack','Hasbro',['Beat Tyranno||4-70|Q','Knife Shinobi||4-80|HN']],
- ['Dual','Cowl Sphinx 1-80GF & Crest Leon 7-60GN','Dual Pack','Hasbro',['Cowl Sphinx||1-80|GF','Crest Leon||7-60|GN']],
- ['Dual','Gill Shark 4-70O & Pearl Tiger 3-60U','Dual Pack','Hasbro',['Gill Shark||4-70|O','Pearl Tiger||3-60|U']],
- ['Dual','Circle Ghost 0-80GB & Chain Incendio 5-60HT','Dual Pack','Hasbro',['Circle Ghost||0-80|GB','Chain Incendio||5-60|HT']],
- ['Dual','Tackle Goat 2-70N & Sword Dran 3-60F','Dual Pack','Hasbro',['Tackle Goat||2-70|N','Sword Dran||3-60|F']],
- ['Dual','Hack Viking 4-55O & Circle Ghost 4-60LR','Dual Pack','Hasbro',['Hack Viking||4-55|O','Circle Ghost||4-60|LR']],
- ['Dual','Brace Triceratops M-85BS & Dagger Dran 7-55K','Dual Pack','Hasbro',['Brace Triceratops||M-85|BS','Dagger Dran||7-55|K']],
- ['Dual','Pearl Tiger 3-85WB & Coil Orochi 6-60LF','Dual Pack','Hasbro',['Pearl Tiger||3-85|WB','Coil Orochi||6-60|LF']],
- ['Dual','Clamp Crab 9-65S & Crest Leon 4-55A','Dual Pack','Hasbro',['Clamp Crab||9-65|S','Crest Leon||4-55|A']],
- ['Dual','Tail Viper 3-85LO & Spear Scorpio 0-70Z','Dual Pack','Hasbro',['Tail Viper||3-85|LO','Spear Scorpio||0-70|Z']],
- ['Dual','Calibur Samurai 6-70M & Obsidian Shell 3-85S','Dual Pack','Hasbro',['Calibur Samurai||6-70|M','Obsidian Shell||3-85|S']],
- ['Hasbro','Sword Dran 3-60F','Starter','Hasbro',['Sword Dran||3-60|F']],
- ['Hasbro','Scythe Incendio 3-80B','Starter','Hasbro',['Scythe Incendio||3-80|B']],
- ['Hasbro','Arrow Wizard 4-80GB','Starter','Hasbro',['Arrow Wizard||4-80|GB']],
- ['Hasbro','Lance Knight 4-80HN','Booster','Hasbro',['Lance Knight||4-80|HN']],
- ['Hasbro','Horn Rhino 3-80S','Booster','Hasbro',['Horn Rhino||3-80|S']],
- ['Hasbro','Soar Phoenix 9-60GF','Starter','Hasbro',['Soar Phoenix||9-60|GF']],
- ['Hasbro','Soar Phoenix 5-80H','Booster','Hasbro',['Soar Phoenix||5-80|H']],
- ['Hasbro','Yell Kong 3-60GB','Booster','Hasbro',['Yell Kong||3-60|GB']],
- ['Hasbro','Obsidian Shell 4-60D','Booster','Hasbro',['Obsidian Shell||4-60|D']],
- ['Hasbro','Tide Whale 5-80E','Booster','Hasbro',['Tide Whale||5-80|E']],
- ['Hasbro','Savage Bear 5-60F','Booster','Hasbro',['Savage Bear||5-60|F']],
- ['Hasbro','Bite Croc 2-60Q (Deluxe Launcher Set)','Set','Hasbro',['Bite Croc||2-60|Q']],
- ['Hasbro','Feather Phoenix 2-60N','Starter','Hasbro',['Feather Phoenix||2-60|N']],
- ['Hasbro','Shelter Drake 7-80GP','Starter','Hasbro',['Shelter Drake||7-80|GP']],
- ['Hasbro','Shelter Drake 5-70O','Booster','Hasbro',['Shelter Drake||5-70|O']],
- ['Hasbro','Ridge Triceratops 9-80GN','Booster','Hasbro',['Ridge Triceratops||9-80|GN']],
- ['Hasbro','Cobalt Drake 4-60F (Clear)','Booster','Hasbro',['Cobalt Drake||4-60|F']],
- ['Hasbro','Xtreme Battle Set','Set','Hasbro',['Tusk Mammoth||3-60|T','Dagger Dran||4-60|R'],'Two combos; add any other parts under Parts.'],
- ['Hasbro','Buster Dran 1-60A','Starter','Hasbro',['Buster Dran||1-60|A']],
- ['Hasbro','Buster Dran 5-70DB','Booster','Hasbro',['Buster Dran||5-70|DB']],
- ['Hasbro','Hammer Incendio 3-70H','Starter','Hasbro',['Hammer Incendio||3-70|H']],
- ['Hasbro','Wand Wizard 1-60R','Booster','Hasbro',['Wand Wizard||1-60|R']],
- ['Hasbro','Rock Golem 1-60UN','Starter','Hasbro',['Rock Golem||1-60|UN']],
- ['Hasbro','Saber Samurai 2-70L','Booster','Hasbro',['Saber Samurai||2-70|L']],
- ['Hasbro','Rudder Phoenix 4-70LF','Booster','Hasbro',['Rudder Phoenix||4-70|LF']],
- ['Hasbro','Scale Shark 4-50UF','Booster','Hasbro',['Scale Shark||4-50|UF']],
- ['Hasbro','Meteoroid Dragoon 3-70J','Booster','Hasbro',['Meteoroid Dragoon||3-70|J']],
- ['Hasbro','Mirage Clock 9-65B','Booster','Hasbro',['Mirage Clock||9-65|B']],
- ['Hasbro','Rocket Griffon','Booster','Hasbro',['Rocket Griffon|||'],'Blade only. Add the other parts under Parts.'],
- ['Hasbro','Valor Bison','Infinity Starter','Hasbro',['Valor Bison|||'],'Blade only. Add the other parts under Parts.'],
- ['Hasbro','Ring Aether 0-80DS','Infinity Starter','Hasbro',['Ring Aether||0-80|DS']],
- ['Hasbro','Suppress Superion 0-70LP','Starter','Hasbro',['Suppress Superion||0-70|LP']],
- ['Hasbro','Tread Croc','Starter','Hasbro',['Tread Croc|||'],'Blade only. Add the other parts under Parts.'],
- ['Hasbro','Nether Incendio','Starter','Hasbro',['Nether Incendio|||'],'Blade only. Add the other parts under Parts.'],
- ['Hasbro','Blast Pegasus ATr (with Launcher)','Starter','Hasbro',['Blast Pegasus|A||Tr'],'Turbo is a ratchet and bit in one piece.'],
- ['Hasbro','Blitz Bahamut BK1-50I','Infinity Starter','Hasbro',['Blitz Bahamut|BK|1-50|I']],
- ['Hasbro','Armor Knight GV8-70UN','Booster','Hasbro',['Armor Knight|GV|8-70|UN']],
- ['Hasbro','Rage Ragna FE4-55Y','Booster','Hasbro',['Rage Ragna|FE|4-55|Y']],
- ['Hasbro','Whip Brachio OW5-70Nr','Starter','Hasbro',['Whip Brachio|OW|5-70|Nr']],
- ['Hasbro','Might Emperor (X-Treme Battlers Pack)','Set','Hasbro',['Might Emperor|||'],'Blade only. Add the other parts under Parts.'],
+ ["Hasbro", "Sword Dran 3-60F", "Single", "Hasbro", ["Dran Sword||3-60|F"]],
+ ["Hasbro", "Helm Knight 3-80N", "Single", "Hasbro", ["Knight Shield||3-80|N"]],
+ ["Hasbro", "Arrow Wizard 4-80B", "Single", "Hasbro", ["Wizard Arrow||4-80|B"]],
+ ["Hasbro", "Scythe Incendio 4-60T", "Single", "Hasbro", ["Hells Scythe||4-60|T"]],
+ ["Hasbro", "Lance Knight 4-80HN", "Single", "Hasbro", ["Knight Lance||4-80|HN"]],
+ ["Hasbro", "Claw Leon 5-60P", "Single", "Hasbro", ["Leon Claw||5-60|P"]],
+ ["Hasbro", "Buster Dran 1-60A", "Single", "Hasbro", ["Dran Buster||1-60|A"]],
+ ["Hasbro", "Wand Wizard 5-70DB", "Single", "Hasbro", ["Wizard Rod||5-70|DB"]],
+ ["Hasbro", "Wand Wizard 1-60R", "Single", "Hasbro", ["Wizard Rod||1-60|R"]],
+ ["Hasbro", "Shadow Shinobi 1-80MN", "Single", "Hasbro", ["Shinobi Shadow||1-80|MN"]],
+ ["Hasbro", "Scarlet Garuda 4-70TP", "Single", "Hasbro", ["Crimson Garuda||4-70|TP"]],
+ ["Hasbro", "Sterling Wolf 3-80FB", "Single", "Hasbro", ["Silver Wolf||3-80|FB"]],
+ ["Hasbro", "Shelter Drake 7-80GP", "Single", "Hasbro", ["Shelter Drake||7-80|GP"]],
+ ["Hasbro", "Rock Golem 1-60UN", "Single", "Hasbro", ["Golem Rock||1-60|UN"]],
+ ["Hasbro", "Buster Dran 5-70DB", "Single", "Hasbro", ["Dran Buster||5-70|DB"]],
+ ["Hasbro", "Hammer Incendio 3-70H", "Single", "Hasbro", ["Hells Hammer||3-70|H"]],
+ ["Hasbro", "Stun Medusa 9-60GB", "Single", "Hasbro", ["Stun Medusa||9-60|GB"]],
+ ["Hasbro", "Rudder Phoenix 4-70LF", "Single", "Hasbro", ["Phoenix Rudder||4-70|LF"]],
+ ["Hasbro", "Feather Phoenix 2-60N", "Single", "Hasbro", ["Phoenix Feather||2-60|N"]],
+ ["Hasbro", "Courage Dran S 6-60V", "Single", "Hasbro", ["Dran Brave|S|6-60|V"]],
+ ["Hasbro", "Reaper Incendio T 4-70K", "Single", "Hasbro", ["Hells Reaper|T|4-70|K"]],
+ ["Hasbro", "Arc Wizard R 4-55LO", "Single", "Hasbro", ["Wizard Arc|R|4-55|LO"]],
+ ["Hasbro", "Dark Perseus B 6-80W", "Single", "Hasbro", ["Perseus Dark|B|6-80|W"]],
+ ["Hasbro", "Brush Fox J 9-70GR", "Single", "Hasbro", ["Fox Brush|J|9-70|GR"]],
+ ["Hasbro", "Fort Hornet R 7-60T", "Single", "Hasbro", ["Hornet Fort|R|7-60|T"]],
+ ["Hasbro", "Wriggle Kraken S 3-85O", "Single", "Hasbro", ["Kraken Wriggle|S|3-85|O"]],
+ ["Hasbro", "Antler Stag B 2-60HN", "Single", "Hasbro", ["Antler Stag|B|2-60|HN"]],
+ ["Hasbro", "Reaper Rhino C 4-55D", "Single", "Hasbro", ["Rhino Reaper|C|4-55|D"]],
+ ["Hasbro", "Flame Cerberus W 5-80WB", "Single", "Hasbro", ["Cerberus Flame|W|5-80|WB"]],
+ ["Hasbro", "Fang Leon T 4-60U", "Single", "Hasbro", ["Leon Fang|T|4-60|U"]],
+ ["Hasbro", "Strike Dran 4-50FF", "Single", "Hasbro", ["Dran Strike||4-50|FF"]],
+ ["Hasbro", "Suppress Superion 0-70LP", "Single", "Hasbro", ["Siegsuperion||0-70|LP"]],
+ ["Hasbro", "Hurricane Enlil IS 7-55T", "Single", "Hasbro", ["Hurricane Enlil|S|7-55|T|I"]],
+ ["Hasbro", "Delta Unicorn PO 3-60GU", "Single", "Hasbro", ["Unicorn Delta|O|3-60|GU|P"]],
+ ["Hasbro", "Valor Bison FB", "Single", "Hasbro", ["Bison Burrow|||FB"]],
+ ["Hasbro", "Rocket Griffon H", "Single", "Hasbro", ["Bullet Griffon|||H"]],
+ ["Hasbro", "Rage Ragna FE 4-55Y", "Single", "Hasbro", ["Ragna Rage|E|4-55|Y|F"]],
+ ["Hasbro", "Armor Knight GV 8-70UN", "Single", "Hasbro", ["Knight Fortress|V|8-70|UN|G"]],
+ ["Hasbro", "Nether Incendio Z", "Single", "Hasbro", ["Hells Nether|||Z"]],
+ ["Hasbro", "Tread Croc TQ 5-50GN", "Single", "Hasbro", ["Croco Tread|Q|5-50|GN|T"]],
+ ["Hasbro", "Whip Brachio OW 5-70Nr", "Single", "Hasbro", ["Brachio Whip|W|5-70|Nr|O"]],
+ ["Hasbro", "Shatter Horus 9-65GB", "Single", "Hasbro", ["Horus Shatter||9-65|GB"]],
+ ["Hasbro", "Glory Valkerion LF", "Single", "Hasbro", ["Glory Valkyrie|||LF"]],
+ ["Hasbro", "Glare Cyclops 7-55FB", "Single", "Hasbro", ["Cyclops Eye||7-55|FB"]],
+ ["Hasbro", "Seize Jaguar HN", "Single", "Hasbro", ["Seize Jaguar|||HN"]],
+ ["Hasbro", "Ring Aether 0-80DS", "Single", "Hasbro", ["Heaven's Ring||0-80|DS"]],
+ ["Hasbro", "Blitz Bahamut BK 1-50I", "Single", "Hasbro", ["Bahamut Blitz|K|1-50|I|B"]],
+ ["Hasbro", "Shatter Horus 3-85MO", "Single", "Hasbro", ["Horus Shatter||3-85|MO"]],
+ ["Hasbro", "Vanish Lucius WW", "Single", "Hasbro", ["Vanish Lucifer|||WW"]],
+ ["Hasbro", "Tread Hedgehog NJ 4-55LF", "Single", "Hasbro", ["Tread Hedgehog|J|4-55|LF|N"]],
+ ["Hasbro", "Steel Samurai 4-80T", "Single", "Hasbro", ["Samurai Steel||4-80|T"]],
+ ["Hasbro", "Horn Rhino 3-80S", "Single", "Hasbro", ["Rhino Horn||3-80|S"]],
+ ["Hasbro", "Keel Shark 3-60LF", "Single", "Hasbro", ["Shark Edge||3-60|LF"]],
+ ["Hasbro", "Talon Ptera 3-80B", "Single", "Hasbro", ["Talon Ptera||3-80|B"]],
+ ["Hasbro", "Sting Unicorn 5-60GP", "Single", "Hasbro", ["Unicorn Sting||5-60|GP"]],
+ ["Hasbro", "Roar Tyranno 9-60GF", "Single", "Hasbro", ["Tyranno Roar||9-60|GF"]],
+ ["Hasbro", "Scythe Incendio 3-80B", "Single", "Hasbro", ["Hells Scythe||3-80|B"]],
+ ["Hasbro", "Savage Bear 3-60S", "Single", "Hasbro", ["Bear Scratch||3-60|S"]],
+ ["Hasbro", "Cowl Sphinx 9-80GN", "Single", "Hasbro", ["Sphinx Cowl||9-80|GN"]],
+ ["Hasbro", "Arrow Wizard 4-80GB", "Single", "Hasbro", ["Wizard Arrow||4-80|GB"]],
+ ["Hasbro", "Obsidian Shell 4-60D", "Single", "Hasbro", ["Black Shell||4-60|D"]],
+ ["Hasbro", "Keel Shark 1-60Q", "Single", "Hasbro", ["Shark Edge||1-60|Q"]],
+ ["Hasbro", "Tide Whale 5-80E", "Single", "Hasbro", ["Whale Wave||5-80|E"]],
+ ["Hasbro", "Dagger Dran 4-70Q", "Single", "Hasbro", ["Dran Dagger||4-70|Q"]],
+ ["Hasbro", "Lance Knight 3-60LF", "Single", "Hasbro", ["Knight Lance||3-60|LF"]],
+ ["Hasbro", "Yell Kong 3-60GB", "Single", "Hasbro", ["Yell Kong||3-60|GB"]],
+ ["Hasbro", "Arrow Wizard 4-80O", "Single", "Hasbro", ["Wizard Arrow||4-80|O"]],
+ ["Hasbro", "Soar Phoenix 5-80H", "Single", "Hasbro", ["Phoenix Wing||5-80|H"]],
+ ["Hasbro", "Scale Shark 4-50UF", "Single", "Hasbro", ["Shark Scale||4-50|UF"]],
+ ["Hasbro", "Shelter Drake 5-70O", "Single", "Hasbro", ["Shelter Drake||5-70|O"]],
+ ["Hasbro", "Gust Bat 3-85GP", "Single", "Hasbro", ["Gust Bat||3-85|GP"]],
+ ["Hasbro", "Curse Mummy 7-55W", "Single", "Hasbro", ["Mummy Curse||7-55|W"]],
+ ["Hasbro", "Savage Bear 5-60F", "Single", "Hasbro", ["Bear Scratch||5-60|F"]],
+ ["Hasbro", "Cobalt Drake 4-60F", "Single", "Hasbro", ["Cobalt Drake||4-60|F"]],
+ ["Hasbro", "Mirage Clock 9-65B", "Single", "Hasbro", ["Clock Mirage||9-65|B"]],
+ ["Hasbro", "Ridge Triceratops 9-80GN", "Single", "Hasbro", ["Ridge Triceratops||9-80|GN"]],
+ ["Dual", "Knife Shinobi 4-80HN & Keel Shark 3-80F", "Dual Pack", "Hasbro", ["Shinobi Knife||4-80|HN", "Shark Edge||3-80|F"]],
+ ["Dual", "Chain Incendio 5-60HT & Arrow Wizard 4-60N", "Dual Pack", "Hasbro", ["Hells Chain||5-60|HT", "Wizard Arrow||4-60|N"]],
+ ["Dual", "Tail Viper 5-80O & Sword Dran 3-60F", "Dual Pack", "Hasbro", ["Viper Tail||5-80|O", "Dran Sword||3-60|F"]],
+ ["Dual", "Yell Kong 3-60GB & Helm Knight 5-80T", "Dual Pack", "Hasbro", ["Yell Kong||3-60|GB", "Knight Shield||5-80|T"]],
+ ["Dual", "Bite Croc 3-60LF & Sting Unicorn 4-60P", "Dual Pack", "Hasbro", ["Croc Crunch||3-60|LF", "Unicorn Sting||4-60|P"]],
+ ["Dual", "Gale Wyvern 5-80GB & Tail Viper 3-80HN", "Dual Pack", "Hasbro", ["Wyvern Gale||5-80|GB", "Viper Tail||3-80|HN"]],
+ ["Dual", "Beat Tyranno 4-70Q & Knife Shinobi 4-80HN", "Dual Pack", "Hasbro", ["Tyranno Beat||4-70|Q", "Shinobi Knife||4-80|HN"]],
+ ["Dual", "Gale Wyvern 3-60T & Sword Dran 3-80B", "Dual Pack", "Hasbro", ["Wyvern Gale||3-60|T", "Dran Sword||3-80|B"]],
+ ["Dual", "Cowl Sphinx 1-80GF & Crest Leon 7-60GN", "Dual Pack", "Hasbro", ["Sphinx Cowl||1-80|GF", "Leon Crest||7-60|GN"]],
+ ["Dual", "Pearl Tiger 3-60U & Gill Shark 4-70O", "Dual Pack", "Hasbro", ["Weiss Tiger||3-60|U", "Shark Gill||4-70|O"]],
+ ["Dual", "Circle Ghost 0-80GB & Chain Incendio 5-60HT", "Dual Pack", "Hasbro", ["Ghost Circle||0-80|GB", "Hells Chain||5-60|HT"]],
+ ["Dual", "Tackle Goat 2-70N & Sword Dran 3-60F", "Dual Pack", "Hasbro", ["Goat Tackle||2-70|N", "Dran Sword||3-60|F"]],
+ ["Dual", "Calibur Samurai 6-70M & Obsidian Shell 3-85S", "Dual Pack", "Hasbro", ["Samurai Calibur||6-70|M", "Black Shell||3-85|S"]],
+ ["Dual", "Circle Ghost 4-60LR & Hack Viking 4-55O", "Dual Pack", "Hasbro", ["Ghost Circle||4-60|LR", "Hack Viking||4-55|O"]],
+ ["Dual", "Spear Scorpio 0-70Z & Tail Viper 3-85LO", "Dual Pack", "Hasbro", ["Scorpio Spear||0-70|Z", "Viper Tail||3-85|LO"]],
+ ["Dual", "Clamp Crab 9-65S & Crest Leon 4-55A", "Dual Pack", "Hasbro", ["Clamp Crab||9-65|S", "Leon Crest||4-55|A"]],
+ ["Dual", "Coil Orochi 6-60LF & Pearl Tiger 3-85WB", "Dual Pack", "Hasbro", ["Orochi Cluster||6-60|LF", "Weiss Tiger||3-85|WB"]],
+ ["Dual", "Brace Triceratops M-85BS & Dagger Dran 7-55K", "Dual Pack", "Hasbro", ["Tricera Press||M-85|BS", "Dran Dagger||7-55|K"]],
+ ["Hasbro", "Beyblade 25th Anniversary Set", "Set", "Hasbro", ["Dragoon Storm||4-60|RA", "Storm Pegasis||3-70|RA", "Victory Valkyrie||2-60|RA", "Dran Sword||3-60|F"]],
+ ["Hasbro", "X-treme Battlers Pack", "Set", "Hasbro", ["Emperor Might|H||Op", "Golem Rock||M-85|HN", "Shark Gill||5-60|FB"]],
+ ["Hasbro", "Rival Rumble Pack", "Set", "Hasbro", ["Weiss Tiger||3-60|U", "Shark Gill||4-70|O", "Leon Crest||7-60|GN", "Silver Wolf||3-80|FB", "Hornet Fort|R|7-60|T", "Kraken Wriggle|S|3-85|O"]],
+ ["Hasbro", "X-treme Expansion Pack", "Set", "Hasbro", ["Knight Mail||3-85|BS", "Hells Hammer|||", "Ghost Circle|||", "||4-55|", "||7-70|", "||9-65|", "|||B", "|||MN", "|||P", "|||RA"]],
+ ["Hasbro", "Yggdrasil Team Pack", "Set", "Hasbro", ["Phoenix Rudder||9-70|G", "Unicorn Sting||5-60|GP", "Sphinx Cowl||9-80|GN"]],
+ ["Hasbro", "NFL CX Top Pack", "Set", "Hasbro", ["AFC|S|6-70|H", "NFC|R|9-60|LO"]],
+ ["Hasbro", "Lightning Hunters Multipack", "Multipack", "Hasbro", ["Wolf Hunt|F|0-60|DB", "Shelter Drake||7-80|GP", "Weiss Tiger||3-60|U"]],
+ ["Hasbro", "The Mandalorian and Moff Gideon Multipack Set", "Multipack", "Hasbro", ["The Mandalorian||3-60|F", "Moff Gideon||3-80|N"]],
+ ["Hasbro", "Iron Man and Thanos Multipack Set", "Multipack", "Hasbro", ["Iron Man||4-80|B", "Thanos||4-60|P"]],
+ ["Hasbro", "Spider-Man and Venom Multipack Set", "Multipack", "Hasbro", ["Spider-Man||3-60|F", "Venom||3-80|N"]],
+ ["Hasbro", "Luke Skywalker and Darth Vader Multipack Set", "Multipack", "Hasbro", ["Luke Skywalker||4-80|B", "Darth Vader||4-60|P"]],
+ ["Hasbro", "Optimus Primal and Starscream Multipack Set", "Multipack", "Hasbro", ["Optimus Primal||3-60|F", "Starscream||3-80|N"]],
+ ["Hasbro", "Optimus Prime and Megatron Multipack Set", "Multipack", "Hasbro", ["Optimus Prime||4-60|P", "Megatron||4-80|B"]],
+ ["Hasbro", "Captain America and Red Hulk Multipack Set", "Multipack", "Hasbro", ["Captain America||4-70|GB", "Red Hulk||1-80|R"]],
+ ["Hasbro", "Miles Morales and Green Goblin Multipack Set", "Multipack", "Hasbro", ["Miles Morales||1-60|GN", "Green Goblin||9-80|HT"]],
+ ["Hasbro", "Bumblebee and Shockwave Multipack Set", "Multipack", "Hasbro", ["Bumblebee||3-60|GP", "Shockwave||5-80|O"]],
+ ["Hasbro", "Obi-Wan Kenobi and General Grievous Multipack Set", "Multipack", "Hasbro", ["Obi-Wan Kenobi||4-60|P", "General Grievous||3-80|HN"]],
+ ["Hasbro", "Chewbacca and Stormtrooper Multipack Set", "Multipack", "Hasbro", ["Chewbacca||4-80|LF", "Stormtrooper||5-70|B"]],
+ ["Hasbro", "T. Rex and Mosasaurus Multipack Set", "Multipack", "Hasbro", ["T-Rex||1-80|GB", "Mosasaurus||9-60|U"]],
+ ["Hasbro", "Spinosaurus and Quetzalcoatlus Multipack Set", "Multipack", "Hasbro", ["Spinosaurus||3-85|A", "Quetzalcoatlus||4-55|D"]],
+ ["Hasbro", "Grogu and Snowtrooper Multipack Set", "Multipack", "Hasbro", ["Grogu||3-85|E", "Snowtrooper||7-60|O"]],
+ ["Hasbro", "Mister Fantastic and Doctor Doom Multipack Set", "Multipack", "Hasbro", ["Mister Fantastic||9-65|A", "Doctor Doom||0-80|LO"]],
+ ["Hasbro", "Spider-Man and Hulk Multipack Set", "Multipack", "Hasbro", ["Spider-Man||6-60|R", "Hulk||3-85|N"]],
+ ["Hasbro", "Optimus Prime and Bumblebee Multipack Set", "Multipack", "Hasbro", ["Optimus Prime||7-70|L", "Bumblebee||1-60|W"]],
+ ["Hasbro", "Dranzer Spiral 3-80T (Red)", "Single", "Hasbro", ["Dranzer Spiral||3-80|T"]],
+ ["Hasbro", "Dranzer Spiral 3-80T (Green)", "Single", "Hasbro", ["Dranzer Spiral||3-80|T"]],
+ ["Hasbro", "Dranzer Spiral 3-80T", "Single", "Hasbro", ["Dranzer Spiral||3-80|T"]],
+ ["Hasbro", "Driger Slash 4-80P", "Single", "Hasbro", ["Driger Slash||4-80|P"]],
+ ["Hasbro", "Draciel Shield 7-60D", "Single", "Hasbro", ["Draciel Shield||7-60|D"]],
+ ["Hasbro", "Storm Pegasus 3-70RA", "Single", "Hasbro", ["Storm Pegasis||3-70|RA"]],
+ ["Hasbro", "Xtreme Battle Set", "Battle Set", "Hasbro", ["Dran Dagger||4-60|R", "Mammoth Tusk||3-60|T"]],
+ ["Hasbro", "Drop Attack Battle Set", "Battle Set", "Hasbro", ["Wyvern Hover||3-85|N", "Impact Drake||9-60|LR"]],
+ ["Hasbro", "Sneak Attack Battle Set", "Battle Set", "Hasbro", ["Cutter Shinobi|||LF", "Rampart Aegis|||GB"]],
+ ["Hasbro", "Infinity Rail Battle Set", "Battle Set", "Hasbro", ["Cutter Shinobi|||GF", "Rampart Aegis|||B"]],
+ ["Hasbro", "Soar Phoenix Deluxe String Launcher Set", "Set", "Hasbro", ["Phoenix Wing||9-60|GF"]],
+ ["Hasbro", "Cobalt Dragoon Deluxe Left-Spin String Launcher Set", "Set", "Hasbro", ["Cobalt Dragoon||2-60|C"]],
+ ["Hasbro", "Victory Grip Launcher Set", "Set", "Hasbro", ["Samurai Saber||2-70|L"]],
+ ["Hasbro", "Clip & Rip Launcher Set", "Set", "Hasbro", ["Pegasus Blast|A||Tr"]],
+ ["Hasbro", "Deluxe String Launcher 2-Pack", "Set", "Hasbro", ["Cobalt Dragoon||2-60|C", "Phoenix Wing||9-60|GF"]],
+ ["Hasbro", "Bite Croc Deluxe String Launcher & Custom Grip Set", "Set", "Hasbro", ["Croc Crunch||2-60|Q"]],
+ ["Hasbro", "Meteoroid Dragoon Deluxe Left-Spin String Launcher Set", "Set", "Hasbro", ["Meteor Dragoon||3-70|J"]],
+ ["Event", "Phoenix Feather 3-60F", "Event", "Other", ["Phoenix Feather||3-60|F"]],
 ];
+// Sets renamed when the catalogue was rebuilt: old key → new key, so owned counts carry over
+const SET_ALIAS = {"BX-14~random-booster-vol-1": "BX-14~random-booster-vol-1-shark-edge-3-60lf", "BX-16~random-booster-viper-tail-select": "BX-16~random-booster-viper-tail-select-viper-tail-5-80o", "BX-22~dran-sword-entry-package": "BX-22~dran-sword-3-60f-entry-package", "BX-24~random-booster-vol-2": "BX-24~random-booster-vol-2-wyvern-gale-5-80gb", "BX-27~random-booster-sphinx-cowl-select": "BX-27~random-booster-sphinx-cowl-select-sphinx-cowl-9-80gn", "BX-31~random-booster-vol-3": "BX-31~random-booster-vol-3-tyranno-beat-4-70q", "BX-35~random-booster-vol-4": "BX-35~random-booster-vol-4-black-shell-4-60d", "BX-36~random-booster-whale-wave-select": "BX-36~random-booster-whale-wave-select-whale-wave-5-80e", "BX-39~random-booster-shelter-drake-select": "BX-39~random-booster-shelter-drake-select-shelter-drake-7-80gp", "UX-05~random-booster-shinobi-shadow-select": "UX-05~random-booster-shinobi-shadow-select-shinobi-shadow-1-80mn", "UX-12~random-booster-vol-5": "UX-12~random-booster-vol-5-ghost-circle-0-80gb", "UX-16~random-booster-clock-mirage-select": "UX-16~random-booster-clock-mirage-select-clock-mirage-9-65b", "UX-18~random-booster-vol-8": "UX-18~random-booster-vol-8-mummy-curse-7-55w", "UX-19~bullet-griffon": "UX-19~bullet-griffon-h", "UX-20~glory-valkyrie": "UX-20~glory-valkyrie-lf", "CX-05~random-booster-vol-6": "CX-05~random-booster-vol-6-hells-reaper-t4-70k", "CX-06~random-booster-fox-brush-select": "CX-06~random-booster-fox-brush-select-fox-brush-j9-70gr", "CX-08~random-booster-vol-7": "CX-08~random-booster-vol-7-cerberus-flame-w5-80wb", "CX-13~bahamut-bliz-bk1-50i": "CX-13~bahamut-blitz-bk1-50i", "CX-17~random-booster-vol-10": "CX-17~random-booster-vol-10-unicorn-delta-po3-60gu", "CX-18~brachio-whip-ow5-70nr": "CX-18~random-booster-brachio-whip-select-brachio-whip-ow5-70nr", "BXG-01~dranzer-spiral-3-80t": "Limited~dranzer-spiral-3-80t", "Event~cobalt-drake-4-60f": "Limited~cobalt-drake-4-60f-metal-coat-blue", "Event~croc-crunch-2-60q": "Limited~croco-crunch-2-60q", "Event~mammoth-tusk-2-80e": "Limited~mammoth-tusk-2-80e-metal-coat-black", "Event~samurai-steel-5-70gf": "Limited~samurai-steel-5-70gf", "Event~shark-edge-5-60gf-metal-coat": "Limited~shark-edge-5-60gf-metal-coat-blue", "Event~leon-claw-5-60p-metal-coat": "Limited~leon-claw-5-60p-metal-coat-gold", "Event~hells-scythe-3-80f": "Limited~hells-scythe-3-80f-sp-x-bey", "Event~wyvern-hover-2-80gn": "Limited~wyvern-hover-2-80gn", "Event~orochi-cluster-6-60lf": "Limited~orochi-cluster-6-60lf", "Dual~gill-shark-4-70o-pearl-tiger-3-60u": "Dual~pearl-tiger-3-60u-gill-shark-4-70o", "Dual~hack-viking-4-55o-circle-ghost-4-60lr": "Dual~circle-ghost-4-60lr-hack-viking-4-55o", "Dual~pearl-tiger-3-85wb-coil-orochi-6-60lf": "Dual~coil-orochi-6-60lf-pearl-tiger-3-85wb", "Dual~tail-viper-3-85lo-spear-scorpio-0-70z": "Dual~spear-scorpio-0-70z-tail-viper-3-85lo", "Hasbro~soar-phoenix-9-60gf": "Hasbro~soar-phoenix-deluxe-string-launcher-set", "Hasbro~bite-croc-2-60q-deluxe-launcher-set": "Hasbro~bite-croc-deluxe-string-launcher-custom-grip-set", "Hasbro~cobalt-drake-4-60f-clear": "Hasbro~cobalt-drake-4-60f", "Hasbro~saber-samurai-2-70l": "Hasbro~victory-grip-launcher-set", "Hasbro~meteoroid-dragoon-3-70j": "Hasbro~meteoroid-dragoon-deluxe-left-spin-string-launcher-set", "Hasbro~rocket-griffon": "Hasbro~rocket-griffon-h", "Hasbro~valor-bison": "Hasbro~valor-bison-fb", "Hasbro~tread-croc": "Hasbro~tread-croc-tq-5-50gn", "Hasbro~nether-incendio": "Hasbro~nether-incendio-z", "Hasbro~blast-pegasus-atr-with-launcher": "Hasbro~clip-rip-launcher-set", "Hasbro~blitz-bahamut-bk1-50i": "Hasbro~blitz-bahamut-bk-1-50i", "Hasbro~armor-knight-gv8-70un": "Hasbro~armor-knight-gv-8-70un", "Hasbro~rage-ragna-fe4-55y": "Hasbro~rage-ragna-fe-4-55y", "Hasbro~whip-brachio-ow5-70nr": "Hasbro~whip-brachio-ow-5-70nr", "Hasbro~might-emperor-x-treme-battlers-pack": "Hasbro~x-treme-battlers-pack"};
+// Parts merged or split: old id → new id(s). Two-letter CX "assists" were really an over blade plus an assist.
+const PART_ALIAS = {"blade:bahamut-bliz": "blade:bahamut-blitz", "blade:helm-knight": "blade:knight-shield", "blade:ring-aether": "blade:heaven-s-ring", "blade:suppress-superion": "blade:siegsuperion", "blade:tread-croc": "blade:croco-tread", "assist:BK": ["over:B", "assist:K"], "assist:GV": ["over:G", "assist:V"], "assist:FE": ["over:F", "assist:E"], "assist:PO": ["over:P", "assist:O"], "assist:OW": ["over:O", "assist:W"]};
 
 /* ================= UTIL ================= */
 const $ = s => document.querySelector(s);
@@ -211,11 +456,11 @@ const DEVICE = LS.get('bxt-device') || (() => { const d = uid(); LS.set('bxt-dev
 
 /* ================= PART REGISTRY ================= */
 const P = {};
-const CAT_LABEL = {blade:'Blade', assist:'Assist Blade', ratchet:'Ratchet', bit:'Bit'};
+const CAT_LABEL = {blade:'Blade', over:'Over Blade', assist:'Assist Blade', ratchet:'Ratchet', bit:'Bit'};
 function reg(cat, key, name, type, extra = {}) { const id = cat + ':' + key; P[id] = {id, cat, key, name, type: type || '', type0: type || '', ...extra}; return id; }
 const TYPE_LABEL = {A: 'Attack', D: 'Defence', S: 'Stamina', B: 'Balance'};
 function tags(p) {
-  const line = p.cat === 'blade' || p.cat === 'assist' ? (p.line || (p.cat === 'assist' ? 'CX' : '')) : '';
+  const line = p.cat === 'blade' || p.cat === 'assist' || p.cat === 'over' ? (p.line || (p.cat !== 'blade' ? 'CX' : '')) : '';
   const code = p.cat !== 'blade' && p.cat !== 'ratchet' ? p.code : '';
   return `<span class="tags">${p.cat === 'blade' && fixedR(p.id) ? '<span class="tag">Fixed ratchet</span>' : ''}${p.base ? '<span class="tag">Replica</span>' : ''}${line && !p.base ? `<span class="tag">${esc(line)}</span>` : ''}${code ? `<span class="tag">${esc(code)}</span>` : ''}${p.type ? `<span class="tag ty t-${p.type}">${TYPE_LABEL[p.type]}</span>` : ''}</span>`;
 }
@@ -228,23 +473,28 @@ BLADES.forEach(([n, t, l]) => {
   else reg('blade', slug(n), n, t, {line: l, ...(HASBRO[n] ? {alt: HASBRO[n]} : {})});
 });
 ASSISTS.forEach(([c, n]) => reg('assist', c, n ? `${n} (${c})` : `Assist ${c}`, '', {code: c}));
+OVERS.forEach(([c, n]) => reg('over', c, n ? `${n} (${c})` : `Over ${c}`, '', {code: c}));
 RATCHETS.forEach(r => reg('ratchet', r, r, '', {code: r}));
 BITS.forEach(([c, n, t]) => reg('bit', c, n ? `${n}` : `Bit ${c}`, t, {code: c}));
 function bladeId(n) { const hf = Object.keys(HB_FIRST).find(k => HB_FIRST[k] === n); if (hf) n = hf; n = FROM_HASBRO[n] || n; const id = 'blade:' + slug(n); if (!P[id]) reg('blade', slug(n), n, ''); return id; }
 const dn = p => (p.alt && S.settings?.naming !== 'takara') ? p.alt : p.name;
 const pn = id => P[id] ? dn(P[id]) : id;
 const SETS_X = SETS.map(([code, name, kind, line, combos, note]) => {
-  const cs = combos.map(s => { const [b, a, r, t] = s.split('|'); return {blade: b ? bladeId(b) : '', assist: a ? 'assist:' + a : '', ratchet: r ? 'ratchet:' + r : '', bit: t ? 'bit:' + t : ''}; });
+  const cs = combos.map(s => { const [b, a, r, t, o] = s.split('|'); return {blade: b ? bladeId(b) : '', over: o ? 'over:' + o : '', assist: a ? 'assist:' + a : '', ratchet: r ? 'ratchet:' + r : '', bit: t ? 'bit:' + t : ''}; });
   // Hasbro products sit under the series their blades belong to
   let ln = line, brand = '';
   if (line === 'Hasbro') { brand = 'Hasbro'; const bl = P[cs[0]?.blade]?.line; ln = ['BX', 'UX', 'CX'].includes(bl) ? bl : 'Other'; }
   return {key: code + '~' + slug(name), code: brand && code === 'Hasbro' ? 'Hasbro' : code, name, kind, line: ln, brand, note: note || '', combos: cs};
 });
 const SET_BY_KEY = Object.fromEntries(SETS_X.map(s => [s.key, s]));
-function comboParts(c) { return [c.blade, c.assist, c.ratchet, c.bit].filter(Boolean); }
+const FIXED_R = new Set(FIXED_RATCHET_BLADES.map(bladeId));
+// Map a saved part id onto the current catalogue (merged blades, old two-letter assists). Returns an array.
+const canonPids = pid => { const a = PART_ALIAS[pid]; return !a ? [pid] : Array.isArray(a) ? a : [a]; };
+const canonPid = pid => canonPids(pid)[0];
+function comboParts(c) { return [c.blade, c.over, c.assist, c.ratchet, c.bit].filter(Boolean); }
 function comboLabel(c) {
   const b = P[c.blade] ? pn(c.blade) : 'Blade?';
-  const a = c.assist ? (P[c.assist]?.code || '') : '';
+  const a = (c.over ? (P[c.over]?.code || '') : '') + (c.assist ? (P[c.assist]?.code || '') : '');
   const r = c.ratchet ? (P[c.ratchet]?.code || '') : '';
   const t = c.bit ? (P[c.bit]?.code || '') : '';
   return `${b} ${a}${r}${t}`.trim();
@@ -264,7 +514,7 @@ function partSVG(p) {
     const ini = dn(p).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
     return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="${tc}" opacity=".14"/>${lobes}<circle cx="32" cy="32" r="12" fill="var(--surface)" stroke="${tc}" stroke-width="2"/><text x="32" y="36.5" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="11" fill="var(--ink)">${esc(ini)}</text></svg>`;
   }
-  if (p.cat === 'assist') {
+  if (p.cat === 'assist' || p.cat === 'over') {
     return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--line)" stroke-width="6"/><path d="M12 32 A20 20 0 0 1 32 12" stroke="var(--accent)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 32 A20 20 0 0 1 32 52" stroke="var(--accent)" stroke-width="7" fill="none" stroke-linecap="round"/><text x="32" y="37" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="13" fill="var(--ink)">${esc(p.code)}</text></svg>`;
   }
   if (p.cat === 'ratchet') {
@@ -297,82 +547,147 @@ function icon(pid, sz) {
 const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
 let S = {};
 const CFG = window.BEYX_CONFIG || {};
+// Sync works like the X-Wing dashboard: Netlify functions sign in with Discord and keep each saved item
+// as its own blob (netlify/functions). It's all automatic: changes are pushed straight away, and other devices'
+// changes are pulled on open, when the app comes back into view, and every 20 seconds while it's open.
+// Everything also lives in localStorage, so it works offline and catches up when back online.
+const SYNC_EVERY = 20000; // ms between checks for changes from other devices while the app is open
 const Store = {
-  mode: 'local', sb: null, user: null, ch: null, docs: LS.get('bxt-docs', {}), status: 'Saved on this device only',
-  get configured() { return !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase); },
+  mode: 'local', user: null, token: LS.get('bxt-auth', ''), docs: LS.get('bxt-docs', {}), status: 'Saved on this device only',
+  etags: LS.get('bxt-etags', {}),     // id → server version last seen, so a sync only fetches what changed
+  pending: LS.get('bxt-pending', {}), // id → 1 (save) or 0 (delete), not yet on the server
+  busy: null, pushTimer: 0,
+  get configured() { return CFG.cloudSync !== false && location.protocol !== 'file:'; },
   async init() {
     derive(); render();
-    if (!this.configured) { this.status = CFG.supabaseUrl ? 'Sync unavailable (check your connection)' : 'Saved on this device only'; render(true); return; }
-    this.sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce'}});
-    this.sb.auth.onAuthStateChange((_e, session) => {
-      const u = session?.user || null;
-      if ((u?.id || null) !== (this.user?.id || null)) { this.user = u; this.connect(); }
-    });
-    const {data} = await this.sb.auth.getSession();
-    this.user = data?.session?.user || null;
-    // tidy the ?code= left by the Discord redirect
-    if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+    const h = location.hash;
+    if (/[#&]autherr=/.test(h)) toast('Discord sign-in didn\'t work. Try again.');
+    const m = /[#&]auth=([^&]+)/.exec(h);
+    if (m) this.token = decodeURIComponent(m[1]);
+    if (m || /autherr/.test(h)) history.replaceState(null, '', location.pathname + location.search);
+    this.user = this.readToken(this.token);
+    if (!this.user) { this.token = ''; LS.set('bxt-auth', ''); }
+    else LS.set('bxt-auth', this.token);
+    if (!this.configured) { render(true); return; }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.user) this.connect(true); });
+    window.addEventListener('online', () => this.user && this.connect(true));
+    window.addEventListener('focus', () => this.user && this.connect(true));
+    // last chance to send changes when the app is closed or put in the background
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && this.user && Object.keys(this.pending).length) this.push(true).catch(() => {}); });
+    setInterval(() => { if (document.visibilityState === 'visible' && this.user) this.connect(true); }, SYNC_EVERY);
     await this.connect();
   },
-  async connect() {
-    if (this.ch) { this.sb.removeChannel(this.ch); this.ch = null; }
-    if (!this.user) { this.mode = 'local'; this.status = 'Signed out. Saved on this device only'; render(true); return; }
-    this.status = 'Syncing…'; render(true);
-    const rows = []; let from = 0;
-    while (true) {
-      const {data, error} = await this.sb.from('docs').select('id,data').eq('user_id', this.user.id).range(from, from + 999);
-      if (error) { this.status = 'Sync error: ' + error.message; render(true); return; }
-      rows.push(...data); if (data.length < 1000) break; from += 1000;
+  // The token is "payload.signature"; the server checks the signature, we only read the payload
+  readToken(t) {
+    try { const o = JSON.parse(atob(String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return o.exp > Date.now() && o.uid ? o : null; } catch { return null; }
+  },
+  async api(method, body, keepalive) {
+    const text = body ? JSON.stringify(body) : undefined;
+    const r = await fetch('/api/sync', {method, keepalive: !!keepalive && text.length < 60000, headers: {Authorization: 'Bearer ' + this.token, ...(body ? {'Content-Type': 'application/json'} : {})}, body: text});
+    if (r.status === 401) { const e = new Error('signed-out'); e.auth = true; throw e; }
+    if (!r.ok) throw new Error(await r.text() || 'HTTP ' + r.status);
+    return r.json();
+  },
+  saveMeta() { LS.set('bxt-etags', this.etags); LS.set('bxt-pending', this.pending); },
+  // Pull what changed on the server, then push local changes. Safe to call often; overlapping calls share one run.
+  connect(quiet) {
+    if (!this.user) { this.mode = 'local'; this.status = this.configured ? 'Signed out. Saved on this device only' : 'Saved on this device only'; render(true); return Promise.resolve(); }
+    if (this.busy) return this.busy;
+    if (!quiet || this.mode !== 'cloud') { this.status = 'Syncing…'; render(true); }
+    this.busy = this.sync().then(() => { this.mode = 'cloud'; this.status = 'Synced to your Discord account'; },
+      e => {
+        if (e.auth) { toast('Your sign-in has expired. Sign in with Discord again.'); return this.signOut(true); }
+        this.status = navigator.onLine === false || e instanceof TypeError ? 'Can\'t reach the sync server. Changes are saved here and will sync later' : 'Sync error: ' + e.message;
+      }).finally(() => { this.busy = null; render(true); });
+    return this.busy;
+  },
+  async sync() {
+    const uid = this.user.uid;
+    // first sign-in on this device: everything made while signed out goes up to the account
+    const {items} = await this.api('GET');
+    const server = Object.fromEntries(items.map(x => [x.id, x.etag]));
+    // (items the account already has keep the account's copy)
+    const flag = 'bxt-migrated-' + uid;
+    if (!LS.get(flag, false)) { Object.keys(this.docs).forEach(id => { if (!(id in server) && !(id in this.etags)) this.pending[id] = 1; }); LS.set(flag, true); this.saveMeta(); }
+    let changed = false;
+    // gone from the server (deleted on another device) and not changed here since
+    for (const id of Object.keys(this.etags)) if (!(id in server) && !(id in this.pending)) { delete this.etags[id]; if (id in this.docs) { delete this.docs[id]; changed = true; } }
+    // new or changed on the server
+    let want = items.filter(x => this.etags[x.id] !== x.etag && !(x.id in this.pending)).map(x => x.id);
+    while (want.length) {
+      const r = await this.api('POST', {get: want.slice(0, 400)});
+      for (const [id, v] of Object.entries(r.docs)) if (!(id in this.pending)) { this.docs[id] = v; this.etags[id] = r.etags[id]; changed = true; }
+      want = [...r.more, ...want.slice(400)];
+      if (!Object.keys(r.docs).length && r.more.length === want.length) break;
     }
-    const d = {}; rows.forEach(r => { d[r.id] = r.data; });
-    // first sign-in on this device: carry anything made while signed out into the account
-    const flag = 'bxt-migrated-' + this.user.id;
-    if (!LS.get(flag, false)) {
-      const up = Object.entries(this.docs).filter(([k]) => !(k in d)).map(([k, v]) => { d[k] = v; return {user_id: this.user.id, id: k, data: v}; });
-      for (let i = 0; i < up.length; i += 200) await this.sb.from('docs').upsert(up.slice(i, i + 200));
-      LS.set(flag, true);
+    if (changed) { LS.set('bxt-docs', this.docs); derive(); }
+    this.saveMeta();
+    await this.push();
+  },
+  // Send queued saves and deletes, in batches that stay well under Netlify's request size limit
+  async push(keepalive) {
+    while (Object.keys(this.pending).length) {
+      const put = [], del = []; let size = 0;
+      for (const [id, op] of Object.entries(this.pending)) {
+        if (op && id in this.docs) { const n = JSON.stringify(this.docs[id]).length; if (put.length && size + n > 3.5e6) continue; put.push({id, data: this.docs[id]}); size += n; }
+        else del.push(id);
+        if (put.length + del.length >= 200) break;
+      }
+      const snap = Object.fromEntries([...put.map(x => [x.id, JSON.stringify(x.data)]), ...del.map(id => [id, null])]);
+      const r = await this.api('PUT', {put, del}, keepalive);
+      for (const [id, v] of Object.entries(snap)) {
+        // leave it queued if it changed again while the request was in flight
+        if (v === null ? !(id in this.docs) : JSON.stringify(this.docs[id]) === v) delete this.pending[id];
+        if (v === null) delete this.etags[id]; else if (r.etags[id]) this.etags[id] = r.etags[id];
+      }
+      this.saveMeta();
     }
-    this.docs = d; LS.set('bxt-docs', d); this.mode = 'cloud'; this.status = 'Synced to your Discord account'; derive(); render(true);
-    const uidv = this.user.id;
-    this.ch = this.sb.channel('docs-' + uidv)
-      .on('postgres_changes', {event: '*', schema: 'public', table: 'docs', filter: 'user_id=eq.' + uidv}, p => {
-        if (p.eventType === 'DELETE') { if (p.old?.user_id && p.old.user_id !== uidv) return; delete this.docs[p.old.id]; }
-        else this.docs[p.new.id] = p.new.data;
-        LS.set('bxt-docs', this.docs); derive(); render(true);
-      }).subscribe();
   },
-  put(id, data) {
-    this.docs[id] = data; LS.set('bxt-docs', this.docs); derive();
-    if (this.mode === 'cloud') this.sb.from('docs').upsert({user_id: this.user.id, id, data, updated_at: new Date().toISOString()}).then(({error}) => { if (error) toast('Could not sync: ' + error.message); });
+  queue(id, op) {
+    if (!this.user) return;
+    this.pending[id] = op; this.saveMeta();
+    clearTimeout(this.pushTimer);
+    this.pushTimer = setTimeout(() => this.connect(true), 400);
   },
-  del(id) {
-    delete this.docs[id]; LS.set('bxt-docs', this.docs); derive();
-    if (this.mode === 'cloud') this.sb.from('docs').delete().eq('user_id', this.user.id).eq('id', id).then(({error}) => { if (error) toast('Could not sync: ' + error.message); });
-  },
+  put(id, data) { this.docs[id] = data; LS.set('bxt-docs', this.docs); derive(); this.queue(id, 1); },
+  del(id) { delete this.docs[id]; LS.set('bxt-docs', this.docs); derive(); this.queue(id, 0); },
   signIn() {
-    if (!this.configured) return toast('Discord sign-in isn\'t set up yet. Add your Supabase keys to config.js.');
-    this.sb.auth.signInWithOAuth({provider: 'discord', options: {redirectTo: location.origin + location.pathname, scopes: 'identify'}});
+    if (!this.configured) return toast('Discord sign-in only works on the hosted app (Netlify).');
+    location.href = '/api/discord-login';
   },
-  async signOut() {
-    await this.sb?.auth.signOut();
+  async signOut(expired) {
+    if (!expired && Object.keys(this.pending).length) { try { await this.push(); } catch {} }
     // don't leave this account's data behind for the next person who signs in here
-    this.docs = {}; LS.set('bxt-docs', {}); this.user = null; this.mode = 'local'; this.status = 'Signed out. Saved on this device only'; derive(); render(true);
+    this.token = ''; this.user = null; this.docs = {}; this.etags = {}; this.pending = {};
+    ['bxt-auth', 'bxt-docs', 'bxt-etags', 'bxt-pending'].forEach(k => LS.set(k, k === 'bxt-auth' ? '' : {}));
+    this.mode = 'local'; this.status = 'Signed out. Saved on this device only'; derive(); render(true);
   },
-  get profile() {
-    const m = this.user?.user_metadata || {};
-    return {name: m.custom_claims?.global_name || m.full_name || m.name || m.user_name || 'Discord user', avatar: m.avatar_url || ''};
-  }
+  get profile() { return {name: this.user?.name || 'Discord user', avatar: this.user?.avatar || ''}; }
 };
+// Saved data from older catalogues: renamed sets, merged blades and split CX assists are mapped on read.
+// The new ids are written back the next time that item is saved.
+function canonColl(c) {
+  const out = {sets: {}, extra: {}};
+  for (const [k, q] of Object.entries(c?.sets || {})) { const nk = SET_ALIAS[k] || k; out.sets[nk] = (out.sets[nk] || 0) + q; }
+  for (const [pid, n] of Object.entries(c?.extra || {})) canonPids(pid).forEach(id => out.extra[id] = (out.extra[id] || 0) + n);
+  return out;
+}
+function canonCombo(v) {
+  const c = {...v, blade: canonPid(v.blade || '')};
+  if (c.assist && PART_ALIAS[c.assist]) { const [o, a] = canonPids(c.assist); c.over = o; c.assist = a; }
+  return c;
+}
 function derive() {
   const d = Store.docs;
-  S = {settings: {...DEFAULT_SETTINGS, ...(d.settings || {})}, coll: {sets: {}, extra: {}, ...(d.collection || {})}, photos: {}, pstats: {},
+  S = {settings: {...DEFAULT_SETTINGS, ...(d.settings || {})}, coll: canonColl(d.collection), photos: {}, pstats: {},
        combos: [], decks: [], players: [], matches: [], tourneys: [], clips: []};
+  S.settings.fixedRatchet = (S.settings.fixedRatchet || []).map(canonPid);
   for (const [k, v] of Object.entries(d)) {
     if (!v || !v.kind) continue;
-    if (v.kind === 'part' && !P[v.pid]) reg(v.cat, v.key, v.name, v.type || (v.base && P[v.base] ? P[v.base].type0 : '') || '', {code: v.code || v.name, custom: true, line: 'Custom', base: v.base || ''});
-    if (v.kind === 'photo') S.photos[v.pid] = v.src;
-    if (v.kind === 'pstat') S.pstats[v.pid] = v.vals;
-    if (v.kind === 'combo') S.combos.push(v);
+    if (v.kind === 'part' && !P[v.pid]) reg(v.cat, v.key, v.name, v.type || (v.base && P[v.base] ? P[v.base].type0 : '') || '', {code: v.code || v.name, custom: true, line: 'Custom', base: v.base ? canonPid(v.base) : ''});
+    if (v.kind === 'photo') S.photos[canonPid(v.pid)] = v.src;
+    if (v.kind === 'pstat') S.pstats[canonPid(v.pid)] = v.vals;
+    if (v.kind === 'combo') S.combos.push(canonCombo(v));
     if (v.kind === 'deck') S.decks.push(v);
     if (v.kind === 'player') S.players.push(v);
     if (v.kind === 'match') S.matches.push(v);
@@ -383,7 +698,7 @@ function derive() {
   S.players.sort((a, b) => a.name.localeCompare(b.name)); S.matches.sort((a, b) => b.date - a.date);
   S.tourneys.sort((a, b) => (b.date || '').localeCompare(a.date || '')); S.clips.sort((a, b) => b.date - a.date);
   for (const p of Object.values(P)) p.type = p.type0 || '';
-  for (const [pid, t] of Object.entries(d.types || {})) if (P[pid]) P[pid].type = t;
+  for (const [pid, t] of Object.entries(d.types || {})) { const id = canonPid(pid); if (P[id]) P[id].type = t; }
   S.counts = ownedCounts();
 }
 // Player colour swatches: [light-theme colour, dark-theme colour]
@@ -566,6 +881,7 @@ function replay() {
   const need = setsNeed();
   for (const r of M.rounds) {
     if (r.t === 'fault') { st.faults[r.s]++; continue; }
+    if (r.t === 'minus') { st.score[r.s] = Math.max(0, st.score[r.s] - 1); st.pts[r.s] = Math.max(0, st.pts[r.s] - 1); continue; }
     st.score[r.s] += r.pts; st.pts[r.s] += r.pts; st.faults = [0, 0];
     if (M.mode === 'competitive' && r.t !== 'penalty') st.deckIdx = st.deckIdx.map(i => (i + 1) % 3);
     if (need > 1 && st.score[r.s] >= M.ptw) {
@@ -579,7 +895,7 @@ function liveCombo(i, st) {
   if (M.mode === 'competitive') { const d = deck(M.deck[i]); if (!d) return null; return combo(d.combos[(st || replay()).deckIdx[i]]) || null; }
   return combo(M.combo[i]) || null;
 }
-function snapCombo(c) { return c ? {id: c.id, label: comboLabel(c), b: c.blade, a: c.assist, r: c.ratchet, t: c.bit} : null; }
+function snapCombo(c) { return c ? {id: c.id, label: comboLabel(c), b: c.blade, o: c.over || '', a: c.assist, r: c.ratchet, t: c.bit} : null; }
 function recordWin(pid, mode, excludeId) {
   let w = 0, l = 0;
   for (const m of S.matches) { if (m.mode !== mode || m.id === excludeId) continue; const i = m.p.indexOf(pid); if (i < 0) continue; if (m.winner === i) w++; else l++; }
@@ -607,7 +923,8 @@ function vScore() {
         <button class="pt" data-a="pt" data-i="${i}" data-v="over"${off}><small>OVER</small><b>+2</b></button>
         <button class="pt x" data-a="pt" data-i="${i}" data-v="xtreme"${off}><small>XTREME</small><b>+3</b></button>
       </div>
-      <button class="faultbtn" data-a="fault" data-i="${i}"${off} aria-label="Launch error, ${left} left">F: ${left}<span class="fd">${Array.from({length: M.fl}, (_, k) => `<i class="${k < left ? '' : 'used'}"></i>`).join('')}</span></button>
+      <div class="adjrow"><button class="faultbtn" data-a="fault" data-i="${i}"${off} aria-label="Launch error, ${left} left">F: ${left}<span class="fd">${Array.from({length: M.fl}, (_, k) => `<i class="${k < left ? '' : 'used'}"></i>`).join('')}</span></button>
+        <button class="minusbtn" data-a="minus" data-i="${i}"${off || !st.score[i] ? ' disabled' : ''} aria-label="Take 1 point off ${esc(pid ? pname(pid) : 'player ' + (i + 1))}">−1</button></div>
     </section>`;
   };
   const beyPick = i => {
@@ -620,8 +937,8 @@ function vScore() {
     return `<select id="combo${i}" data-ch="combo" data-i="${i}" aria-label="Bey for player ${i + 1}"><option value="">Which bey?</option>${S.combos.map(c => `<option value="${c.id}"${c.id === M.combo[i] ? ' selected' : ''}>${esc(comboLabel(c))}</option>`).join('')}</select>` +
       (lc ? `<div class="combochips"><span class="cchip" aria-pressed="true">${icon(lc.blade)}${lc.ratchet ? icon(lc.ratchet) : ''}${icon(lc.bit)}</span></div>` : '');
   };
-  const labels = {spin: 'Spin', burst: 'Burst', over: 'Over', xtreme: 'Xtreme', penalty: 'Penalty', fault: 'F'};
-  const log = M.rounds.map(r => `<span class="chip s${r.s}">${esc(pname(M.p[r.s]).split(' ')[0])} · ${labels[r.t]}${r.pts ? ' +' + r.pts : ''}</span>`).join('');
+  const labels = {spin: 'Spin', burst: 'Burst', over: 'Over', xtreme: 'Xtreme', penalty: 'Penalty', fault: 'F', minus: 'Point off'};
+  const log = M.rounds.map(r => `<span class="chip s${r.s}">${esc(pname(M.p[r.s]).split(' ')[0])} · ${labels[r.t]}${r.t === 'minus' ? ' −1' : r.pts ? ' +' + r.pts : ''}</span>`).join('');
   const tsel = comp ? `<select id="tsel" data-ch="tourney" aria-label="Tournament"><option value="">No tournament</option>${S.tourneys.map(t => `<option value="${t.id}"${t.id === M.tid ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : '';
   const needDeck = comp && S.decks.length === 0 ? `<div class="note">Competitive games use a deck of 3 combos for each player. <button class="btn sm" data-a="nav" data-v="build">Build a deck</button></div>` : '';
   const needCombo = !comp && S.combos.length === 0 ? `<div class="note">Tip: build combos to tag which bey each player used. That powers the combo and part stats.</div>` : '';
@@ -637,7 +954,7 @@ function vScore() {
    <div class="arena${S.settings.swapSides ? ' swap' : ''}">${side(0)}${side(1)}</div>
    <button class="launchbar" data-a="countdown"${M.done ? ' disabled' : ''}>${I.timer}<span>3-2-1 Go Shoot</span></button>
    <div class="card beys"><div class="eyebrow">${comp ? 'Decks' : 'Beys in play'}</div><div class="beygrid${S.settings.swapSides ? ' swap' : ''}"><div class="beycol s0">${beyPick(0)}</div><div class="beycol s1">${beyPick(1)}</div></div></div>
-   <div class="syncrow"><button class="btn sm ghost" data-a="syncnow" aria-label="Sync now">${I.sync}Sync</button><span class="muted">${esc(Store.status)}</span></div>
+   ${Store.user ? `<div class="syncrow"><span class="muted">${esc(Store.status)}</span></div>` : ''}
    ${log ? `<div class="card"><div class="eyebrow" style="margin-bottom:8px">Round log</div><div class="log">${log}</div></div>` : ''}`;
 }
 function score(i, type) {
@@ -650,6 +967,14 @@ function score(i, type) {
   const pts = {spin: 1, burst: 2, over: 2, xtreme: 3}[type];
   M.rounds.push({s: i, t: type, pts, c: [snapCombo(liveCombo(0, st)), snapCombo(liveCombo(1, st))], at: Date.now()});
   vib(30); afterPoint();
+}
+// −1: takes a point off (a judge's penalty or a correction). It isn't a round, so stats and deck order ignore it.
+function minusPoint(i) {
+  if (M.done) return;
+  if (!replay().score[i]) return toast('Already on 0');
+  M.rounds.push({s: i, t: 'minus', pts: -1, at: Date.now()});
+  vib(15); afterPoint();
+  toast(`−1 to ${M.p[i] ? pname(M.p[i]) : 'player ' + (i + 1)}. Undo puts it back.`);
 }
 function fault(i) {
   if (M.done) return;
@@ -761,7 +1086,7 @@ const Cam = {
     const mimeType = this.mime();
     try { this.rec = new MediaRecorder(this.stream, mimeType ? {mimeType, videoBitsPerSecond: 10e6} : undefined); }
     catch { return toast('Recording isn\'t supported in this browser'); }
-    this.chunks = []; this.matchId = M?.id || ''; this.recFps = this.fps; this.round = M ? M.rounds.filter(r => r.t !== 'fault').length + 1 : 0;
+    this.chunks = []; this.matchId = M?.id || ''; this.recFps = this.fps; this.round = M ? M.rounds.filter(r => r.t !== 'fault' && r.t !== 'minus').length + 1 : 0;
     const round = this.round, t0 = Date.now();
     const rec = this.rec;
     rec.ondataavailable = e => { if (e.data.size) this.chunks.push(e.data); };
@@ -800,30 +1125,30 @@ const Cam = {
     const q = $('#camqs'); if (!q || !M) return; q.classList.toggle('swap', !!S.settings.swapSides);
     const st = replay(); const off = M.done ? ' disabled' : '';
     q.innerHTML = [0, 1].map(i => `<div class="qs-row s${i}"><div class="qs-name"><span>${esc(M.p[i] ? pname(M.p[i]) : 'Player ' + (i + 1))}</span><b class="num">${st.score[i]}</b></div>
-      <div class="qs-btns"><button class="pt" data-a="pt" data-i="${i}" data-v="spin"${off}><small>SPIN</small><b>+1</b></button><button class="pt" data-a="pt" data-i="${i}" data-v="burst"${off}><small>BURST</small><b>+2</b></button><button class="pt" data-a="pt" data-i="${i}" data-v="over"${off}><small>OVER</small><b>+2</b></button><button class="pt x" data-a="pt" data-i="${i}" data-v="xtreme"${off}><small>XTREME</small><b>+3</b></button><button class="faultbtn" data-a="fault" data-i="${i}"${off}>F: ${M.fl - st.faults[i]}</button></div></div>`).join('')
+      <div class="qs-btns"><button class="pt" data-a="pt" data-i="${i}" data-v="spin"${off}><small>SPIN</small><b>+1</b></button><button class="pt" data-a="pt" data-i="${i}" data-v="burst"${off}><small>BURST</small><b>+2</b></button><button class="pt" data-a="pt" data-i="${i}" data-v="over"${off}><small>OVER</small><b>+2</b></button><button class="pt x" data-a="pt" data-i="${i}" data-v="xtreme"${off}><small>XTREME</small><b>+3</b></button><button class="faultbtn" data-a="fault" data-i="${i}"${off}>F: ${M.fl - st.faults[i]}</button><button class="minusbtn" data-a="minus" data-i="${i}"${off || !st.score[i] ? ' disabled' : ''} aria-label="Take 1 point off">−1</button></div></div>`).join('')
       + `<div class="row" style="gap:6px"><button class="btn sm" data-a="countdown">${I.timer}3-2-1</button><button class="btn sm" data-a="undo"${M.rounds.length ? '' : ' disabled'}>${I.undo}Undo</button></div>`;
   }
 };
 
 /* ================= BUILD (combos + decks) ================= */
 let buildTab = 'combos';
-let draft = {blade: '', assist: '', ratchet: '', bit: '', editing: ''};
+let draft = {blade: '', over: '', assist: '', ratchet: '', bit: '', editing: ''};
 let deckDraft = {name: '', combos: [], editing: ''};
 function vBuild() {
   return `<div class="head"><div><div class="eyebrow">Workshop</div><h1>Build</h1></div>
     <div class="seg" role="group"><button data-a="btab" data-v="combos" aria-pressed="${buildTab === 'combos'}">Combos</button><button data-a="btab" data-v="decks" aria-pressed="${buildTab === 'decks'}">Decks</button></div></div>` +
     (buildTab === 'combos' ? vCombos() : vDecks());
 }
-const fixedR = bid => !!bid && (S.settings.fixedRatchet || []).includes(bid);
+const fixedR = bid => !!bid && (FIXED_R.has(bid) || (S.settings.fixedRatchet || []).includes(bid));
 function isCX(bid) { return P[bid]?.line === 'CX'; }
 function vCombos() {
   const slot = (cat, label, dis) => {
     const v = draft[cat];
     return `<button class="slot${v ? ' filled' : ''}${dis ? ' dis' : ''}" data-a="${dis ? '' : 'pickpart'}" data-v="${cat}" ${dis ? 'aria-disabled="true"' : ''}>
-      <span class="lbl">${label}</span>${v ? icon(v) : `<div class="pi" style="--sz:72px;border-style:dashed">${I.plus}</div>`}<span class="val">${v ? esc(pn(v)) : dis ? (cat === 'assist' ? 'CX blades only' : 'Built in') : cat === 'ratchet' ? 'Optional' : 'Choose'}</span></button>`;
+      <span class="lbl">${label}</span>${v ? icon(v) : `<div class="pi" style="--sz:72px;border-style:dashed">${I.plus}</div>`}<span class="val">${v ? esc(pn(v)) : dis ? (cat === 'assist' || cat === 'over' ? 'CX blades only' : 'Built in') : cat === 'ratchet' || cat === 'over' ? 'Optional' : 'Choose'}</span></button>`;
   };
   const ok = draft.blade && draft.bit;
-  const noR = draft.bit === 'bit:Tr' || fixedR(draft.blade);
+  const noR = RB_BITS.includes(draft.bit) || fixedR(draft.blade);
   const name = draft.blade ? comboLabel(draft) : 'New combo';
   const list = S.combos.length ? `<div class="clist">${S.combos.map(c => {
       const st = comboStats()[c.id];
@@ -833,7 +1158,7 @@ function vCombos() {
   return `<div class="card" style="display:flex;flex-direction:column;gap:14px">
       <div class="row" style="justify-content:space-between"><div><div class="eyebrow">${draft.editing ? 'Editing combo' : 'Combo builder'}</div><div class="comboname">${esc(name)}</div></div>
       <div class="row">${S.settings.showRandom !== false ? `<button class="btn" data-a="randomise">${I.dice}Randomise</button>` : ''}${draft.blade ? `<button class="btn" data-a="draftstats">Ratings</button>` : ''}${draft.blade || draft.editing ? `<button class="btn ghost" data-a="cleardraft">Clear</button>` : ''}<button class="btn primary" data-a="savecombo"${ok ? '' : ' disabled'}>${draft.editing ? 'Save changes' : 'Save combo'}</button></div></div>
-      <div class="slots">${slot('blade', 'Blade')}${slot('assist', 'Assist', !isCX(draft.blade))}${slot('ratchet', 'Ratchet', noR)}${slot('bit', 'Bit')}</div>
+      <div class="slots${isCX(draft.blade) || draft.over ? ' five' : ''}">${slot('blade', 'Blade')}${isCX(draft.blade) || draft.over ? slot('over', 'Over') : ''}${slot('assist', 'Assist', !isCX(draft.blade))}${slot('ratchet', 'Ratchet', noR)}${slot('bit', 'Bit')}</div>
       ${draft.blade && !noR && !draft.ratchet ? `<div class="note">No ratchet picked. That's fine for blades with a built-in ratchet. <button class="btn sm" data-a="markfixed" data-v="${draft.blade}">${esc(pn(draft.blade))} has a built-in ratchet</button></div>` : ''}
       <div class="muted" style="font-size:.85rem">Parts you own show first. Turn on “Show every part” in the picker to use anything in the database.</div>
     </div>
@@ -894,7 +1219,7 @@ const OFFICIAL = {
   'ratchet:M-85': {A: 8, D: 19, S: 13, H: 85}, 'ratchet:7-55': {A: 6, D: 14, S: 10, H: 55},
   'bit:BS': {A: 5, D: 60, S: 30, X: 5, R: 30}, 'bit:K': {A: 35, D: 25, S: 15, X: 25, R: 80},
 };
-const STAT_KEYS = {blade: ['A', 'D', 'S'], assist: ['A', 'D', 'S'], ratchet: ['A', 'D', 'S', 'H'], bit: ['A', 'D', 'S', 'X', 'R']};
+const STAT_KEYS = {blade: ['A', 'D', 'S'], over: ['A', 'D', 'S'], assist: ['A', 'D', 'S'], ratchet: ['A', 'D', 'S', 'H'], bit: ['A', 'D', 'S', 'X', 'R']};
 const STAT_NAME = {A: 'Attack', D: 'Defence', S: 'Stamina', X: 'Dash', R: 'Burst resist', H: 'Height'};
 const BIT_PROFILE = {A: {A: 40, D: 15, S: 10, X: 40, R: 30}, D: {A: 5, D: 50, S: 30, X: 5, R: 35}, S: {A: 5, D: 25, S: 55, X: 10, R: 30}, B: {A: 25, D: 30, S: 30, X: 20, R: 35}};
 function bitKind(p) {
@@ -911,7 +1236,7 @@ function partStats(pid) {
   const known = S.pstats[pid] || OFFICIAL[pid] || (p.base && (S.pstats[p.base] || OFFICIAL[p.base]));
   if (known) return {v: known, src};
   if (p.cat === 'blade') return {v: ({A: {A: 55, D: 25, S: 20}, D: {A: 20, D: 60, S: 20}, S: {A: 20, D: 25, S: 55}, B: {A: 35, D: 35, S: 30}})[p.type] || {A: 33, D: 34, S: 33}, src};
-  if (p.cat === 'assist') return {v: {A: 10, D: 10, S: 10}, src};
+  if (p.cat === 'assist' || p.cat === 'over') return {v: {A: 10, D: 10, S: 10}, src};
   if (p.cat === 'ratchet') {
     const [pr, ht] = String(p.code).split('-'); const h = +ht || 60, prongs = /^\d$/.test(pr) ? (+pr || 10) : 9;
     return {v: {A: Math.round(4 + (85 - h) / 6), D: Math.round(10 + prongs * 1.1), S: Math.round(8 + (h - 50) / 8), H: h}, src};
@@ -919,8 +1244,8 @@ function partStats(pid) {
   return {v: {...BIT_PROFILE[bitKind(p)]}, src};
 }
 function comboRating(c) {
-  const b = partStats(c.blade)?.v || {}, a = c.assist ? partStats(c.assist)?.v || {} : {}, r = c.ratchet ? partStats(c.ratchet)?.v || {} : {}, t = partStats(c.bit)?.v || {};
-  const sc = k => Math.min(100, Math.round(((b[k] || 0) + (a[k] || 0) * .5 + (r[k] || 0) + (t[k] || 0) * .5) / 1.15));
+  const b = partStats(c.blade)?.v || {}, o = c.over ? partStats(c.over)?.v || {} : {}, a = c.assist ? partStats(c.assist)?.v || {} : {}, r = c.ratchet ? partStats(c.ratchet)?.v || {} : {}, t = partStats(c.bit)?.v || {};
+  const sc = k => Math.min(100, Math.round(((b[k] || 0) + (a[k] || 0) * .5 + (o[k] || 0) * .5 + (r[k] || 0) + (t[k] || 0) * .5) / 1.15));
   return {A: sc('A'), D: sc('D'), S: sc('S'), R: Math.min(100, Math.round((t.R || 30) * .6 + (r.D || 12) * 2)), X: t.X || 0, H: r.H || 0};
 }
 const bar = (k, val, max = 100) => `<div class="sbarrow"><span class="sk">${STAT_NAME[k]}</span><span class="sb"><i class="k-${k}" style="width:${Math.min(100, val / max * 100)}%"></i></span><b class="num">${val}</b></div>`;
@@ -958,7 +1283,7 @@ function statsEditor(pid) {
 const REEL_CATS = ['blade', 'assist', 'ratchet', 'bit'];
 let RZ = null;
 function randPool(cat) {
-  let all = Object.values(P).filter(p => p.cat === cat && p.id !== 'bit:Tr' && p.line !== 'Collab').map(p => p.id);
+  let all = Object.values(P).filter(p => p.cat === cat && !RB_BITS.includes(p.id) && p.line !== 'Collab').map(p => p.id);
   if (cat === 'blade') all = all.filter(id => P[id].line !== 'Collab');
   const owned = all.filter(id => S.counts[id]);
   if (S.settings.randomAny) return {ids: all, any: true};
@@ -1007,7 +1332,7 @@ function spinAll() {
   const t = {};
   for (const c of REEL_CATS) t[c] = RZ.lock[c] ? RZ.cur[c] : (RZ.pools[c].ids.length ? pick(RZ.pools[c].ids) : '');
   if (!isCX(t.blade)) t.assist = '';
-  if (fixedR(t.blade) || t.bit === 'bit:Tr') t.ratchet = '';
+  if (fixedR(t.blade) || RB_BITS.includes(t.bit)) t.ratchet = '';
   else if (!t.assist) t.assist = pick(RZ.pools.assist.ids) || '';
   REEL_CATS.forEach((c, k) => {
     if (RZ.lock[c] && !(c === 'assist' && !isCX(t.blade))) return;
@@ -1046,7 +1371,7 @@ function vSets() {
   return `<div class="card" style="display:flex;flex-direction:column;gap:12px">
     <div class="row"><input type="search" id="setq" data-in="setq" placeholder="Search sets or codes" value="${esc(setQ)}" style="flex:1;min-width:0">
     <div class="seg" role="group" style="overflow-x:auto;max-width:100%">${lines.map(l => `<button data-a="setline" data-v="${l}" aria-pressed="${setLine === l}">${l}</button>`).join('')}</div></div>
-    <div class="note">Hasbro products (what Kmart, Target, Big W and Toys"R"Us stock) are filed under the series of their blades and tagged Hasbro. Set how many of each product you own. Its blade, ratchet and bit go straight into your parts. Random boosters and deck sets add their main combo; add extra pulls under Parts.</div>
+    <div class="note">Hasbro products (what Kmart, Target, Big W and Toys"R"Us stock) are filed under the series of their blades and tagged Hasbro. Set how many of each product you own and every part inside goes straight into your parts, including all three Beys in deck sets and the loose parts in customize sets. Random boosters are listed once per possible pull, so add the ones you got.</div>
     <div class="setlist">${list.map(s => { const q = S.coll.sets[s.key] || 0; const parts = s.combos.flatMap(comboParts);
       return `<div class="setrow"><span class="code">${esc(s.code)}</span>
         <div style="display:flex;gap:3px;flex:none">${parts.slice(0, 4).map(p => icon(p, 34)).join('')}</div>
@@ -1054,7 +1379,7 @@ function vSets() {
         <div class="stepper${q ? ' on' : ''}" aria-label="Quantity owned"><button data-a="setq-" data-v="${s.key}" aria-label="One fewer">−</button><span class="num">${q}</span><button data-a="setq+" data-v="${s.key}" aria-label="One more">+</button></div></div>`; }).join('') || `<div class="empty">${ownedOnly ? 'You haven\'t added any sets here yet. Turn off Owned only to see them all.' : 'No sets match.'}</div>`}</div></div>`;
 }
 function vParts() {
-  const cats = [['blade', 'Blades'], ['assist', 'Assist Blades'], ['ratchet', 'Ratchets'], ['bit', 'Bits']];
+  const cats = [['blade', 'Blades'], ['over', 'Over Blades'], ['assist', 'Assist Blades'], ['ratchet', 'Ratchets'], ['bit', 'Bits']];
   let list = Object.values(P).filter(p => p.cat === partCat);
   if (ownedOnly) list = list.filter(p => S.counts[p.id]);
   const reps = Object.values(P).filter(p => p.base).length;
@@ -1070,7 +1395,7 @@ function vParts() {
 }
 function cpFields(cat) {
   const offi = Object.values(P).filter(p => p.cat === cat && !p.custom).sort((a, b) => dn(a).localeCompare(dn(b), undefined, {numeric: true}));
-  const label = {blade: 'blade', assist: 'assist blade', ratchet: 'ratchet', bit: 'bit'}[cat];
+  const label = {blade: 'blade', over: 'over blade', assist: 'assist blade', ratchet: 'ratchet', bit: 'bit'}[cat];
   return `<label class="f">Replica of (official ${label})<select id="cpbase" data-ch="cpbase"><option value="">None, it's a new design</option>${offi.map(p => `<option value="${p.id}">${esc(dn(p))}${p.code && p.cat !== 'ratchet' && p.cat !== 'blade' ? ' (' + esc(p.code) + ')' : ''}</option>`).join('')}</select></label>
     <div class="muted" style="font-size:.82rem;margin-top:-8px">A replica uses the official part's photo, type and code, so combos read the same.</div>
     <label class="f">Name<input type="text" id="cpname" placeholder="Name" autocomplete="off"></label>
@@ -1082,7 +1407,7 @@ function partDetail(pid) {
   const inSets = SETS_X.filter(s => s.combos.some(c => comboParts(c).includes(pid)));
   openSheet(dn(p), `<div class="row" style="flex-wrap:nowrap">${icon(pid, 96)}<div style="min-width:0"><div class="eyebrow">${CAT_LABEL[p.cat]}${p.line ? ' · ' + esc(p.line) : ''}</div>
       <h2>${esc(dn(p))}</h2><div style="margin:4px 0">${tags(p)}</div><div class="muted">${p.alt ? `${S.settings.naming === 'takara' ? 'Hasbro' : 'Takara Tomy'} name: ${esc(S.settings.naming === 'takara' ? p.alt : p.name)}` : ''}</div></div></div>
-    ${p.cat === 'blade' ? `<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:180px"><b>Built-in ratchet</b><div class="muted" style="font-size:.84rem">Turn on for blades like the Infinity line, where the ratchet can't be swapped. Combos then skip the ratchet.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="fixedr" data-v="${pid}"${fixedR(pid) ? ' checked' : ''}> On</label></div>` : ''}
+    ${p.cat === 'blade' ? `<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:180px"><b>Built-in ratchet</b><div class="muted" style="font-size:.84rem">Turn on for blades like the Infinity line, where the ratchet can't be swapped. Combos then skip the ratchet.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="fixedr" data-v="${pid}"${fixedR(pid) ? ' checked' : ''}${FIXED_R.has(pid) ? ' disabled' : ''}> On</label></div>` : ''}
     ${p.cat === 'ratchet' ? '' : `<div><div class="eyebrow" style="margin-bottom:6px">Type</div><div class="seg typeseg" role="group" aria-label="Type" style="flex-wrap:wrap">${[['A', 'Attack'], ['D', 'Defence'], ['S', 'Stamina'], ['B', 'Balance'], ['', 'Not set']].map(([k, l]) => `<button class="t-${k || 'U'}" data-a="settype" data-v="${pid}" data-t="${k}" aria-pressed="${(p.type || '') === k}">${l}</button>`).join('')}</div></div>`}
     <div class="row" style="justify-content:space-between"><div><b>Owned: <span class="num">${S.counts[pid] || 0}</span></b><div class="muted" style="font-size:.85rem">${Math.max(0, fromSets)} from sets · ${S.coll.extra[pid] || 0} loose</div></div>
       <div class="stepper on"><button data-a="extra-" data-v="${pid}" aria-label="Remove one loose">−</button><span class="num">${S.coll.extra[pid] || 0}</span><button data-a="extra+" data-v="${pid}" aria-label="Add one loose">+</button></div></div>
@@ -1170,7 +1495,7 @@ const HUB_BLADES = {DrSw:'Dran Sword',HlSc:'Hells Scythe',WzAr:'Wizard Arrow',Kn
  DrSl:'Driger Slash',LtLdU:'Lightning L-Drago (Upper)',LtLdR:'Lightning L-Drago (Rapid)',DrSh:'Draciel Shield',XnXc:'Xeno Xcalibur',RkLn:'Rock Leone',S2:'Storm Spriggan',
  DgSt:'Dragoon Storm',StPg:'Storm Pegasis',V2:'Victory Valkyrie',
  'main-Br':'Dran Brave','main-Ar':'Wizard Arc','main-Dr':'Perseus Dark','main-Rp':'Hells Reaper','main-Bs':'Fox Brush','main-Bl':'Pegasus Blast','main-Fl':'Cerberus Flame',
- 'main-Ec':'Sol Eclipse','main-Hn':'Wolf Hunt','main-Mg':'Emperor Might','metal-Bl':'Bahamut Bliz','metal-Fr':'Knight Fortress','metal-Rg':'Ragna Rage','metal-Dl':'Unicorn Delta',
+ 'main-Ec':'Sol Eclipse','main-Hn':'Wolf Hunt','main-Mg':'Emperor Might','metal-Bl':'Bahamut Blitz','metal-Fr':'Knight Fortress','metal-Rg':'Ragna Rage','metal-Dl':'Unicorn Delta',
  'metal-Wh':'Brachio Whip','metal-Tr':'Tread Croc',
  Capt:'Captain America',Redh:'Red Hulk',Mile:'Miles Morales',Gree:'Green Goblin',Iron:'Iron Man',Than:'Thanos',Spid:'Spider-Man',Veno:'Venom',Obiw:'Obi-Wan Kenobi',
  Gene:'General Grievous',Chew:'Chewbacca',Stor:'Stormtrooper',Luke:'Luke Skywalker',Dart:'Darth Vader',Mand:'The Mandalorian',Moff:'Moff Gideon',Grog:'Grogu',
@@ -1265,13 +1590,13 @@ function vInsights() {
   for (const m of ms) {
     m.p.forEach((pid, i) => { const o = pRows[pid] = pRows[pid] || {pid, name: m.names?.[i] || pname(pid), m: 0, w: 0, pf: 0, pa: 0, x: 0}; o.m++; if (m.winner === i) o.w++; o.pf += (m.pts || m.score)[i]; o.pa += (m.pts || m.score)[1 - i]; });
     for (const r of m.rounds) {
-      if (r.t === 'fault') continue; rounds++;
+      if (r.t === 'fault' || r.t === 'minus') continue; rounds++;
       if (!insPlayer || m.p[r.s] === insPlayer) fin[r.t] += r.pts;
       if (r.t === 'xtreme' && pRows[m.p[r.s]]) pRows[m.p[r.s]].x++;
       (r.c || []).forEach((c, i) => {
         if (!c || (insPlayer && m.p[i] !== insPlayer)) return;
         const o = cRows[c.id] = cRows[c.id] || {label: c.label, w: 0, l: 0, fin: {}}; r.s === i ? (o.w++, o.fin[r.t] = (o.fin[r.t] || 0) + 1) : o.l++;
-        [c.b, c.a, c.r, c.t].filter(Boolean).forEach(pid => { const q = partRows[pid] = partRows[pid] || {pid, w: 0, l: 0}; r.s === i ? q.w++ : q.l++; });
+        [c.b, c.o, c.a, c.r, c.t].filter(Boolean).flatMap(canonPids).forEach(pid => { const q = partRows[pid] = partRows[pid] || {pid, w: 0, l: 0}; r.s === i ? q.w++ : q.l++; });
       });
     }
   }
@@ -1500,7 +1825,7 @@ function vPrefs() {
    <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3>Account &amp; sync</h3>
      ${Store.user ? `<div class="row" style="justify-content:space-between"><div class="row">${Store.profile.avatar ? `<img src="${esc(Store.profile.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%">` : ''}<div><b>${esc(Store.profile.name)}</b><div class="muted" style="font-size:.86rem">Signed in with Discord. Everything except video files syncs between your devices.</div></div></div><button class="btn" data-a="signout">Sign out</button></div>`
        : Store.configured ? `<div class="muted">Sign in with Discord on your phone and desktop to keep players, combos, decks, collection, matches and tournaments in sync. Anything you've made on this device is added to your account the first time you sign in.</div><div class="row"><button class="btn discord" data-a="signin">Sign in with Discord</button></div>`
-       : `<div class="muted">Discord sign-in isn't set up for this copy of the app yet, so everything is saved on this device only. See the README to connect Supabase.</div>`}
+       : `<div class="muted">Discord sign-in only works on the hosted copy of the app (Netlify), so here everything is saved on this device only.</div>`}
      <div class="row"><button class="btn" data-a="exportdata">${I.save}Export backup</button><button class="btn" data-a="importdata">Import backup</button></div>
      <div class="muted" style="font-size:.84rem">App version ${APP_VERSION}. A backup is a JSON file of all your data. Importing adds to what's here; items with the same ID are replaced. Use it to bring data over from the earlier version of this app.</div></div>
    <div class="card" style="display:flex;flex-direction:column;gap:14px"><h3>Player colours</h3>
@@ -1524,7 +1849,7 @@ document.addEventListener('click', async e => {
   switch (a) {
     case 'nav': go(v); break;
     case 'menu': menuOpen = !menuOpen; renderNav(); break;
-    case 'syncnow': if (Store.user) { el.disabled = true; Store.connect().then(() => toast(Store.mode === 'cloud' ? 'Synced' : Store.status)); } else toast(Store.configured ? 'Sign in with Discord to sync' : 'Sync isn\'t set up for this copy of the app'); break;
+    case 'syncnow': if (Store.user) { el.disabled = true; Store.connect().then(() => toast(Store.mode === 'cloud' ? 'Synced' : Store.status)); } else toast(Store.configured ? 'Sign in with Discord to sync' : 'Sync only works on the hosted app'); break;
     case 'insme': insPlayer = v; insShowAll = false; render(); break;
     case 'insmore': insShowAll = true; render(); break;
     case 'menu-close': menuOpen = false; renderNav(); break;
@@ -1533,6 +1858,7 @@ document.addEventListener('click', async e => {
     // scorer
     case 'mode': { if (M.rounds.length && !M.done) return toast('Finish or start a new match to switch type'); const keep = M; saveSettings({mode: v}); freshMatch(); M.p = keep.p; M.deck = keep.deck; M.combo = keep.combo; M.mode = v; persistLive(); render(); break; }
     case 'pt': score(i, v); break;
+    case 'minus': minusPoint(i); break;
     case 'fault': fault(i); break;
     case 'undo': if (M.done) { M.done = false; Store.del('match_' + M.id); } M.rounds.pop(); persistLive(); render(); break;
     case 'newmatch': if (M.rounds.length && !M.done) confirmSheet('Start a new match?', 'The current scores will be discarded.', 'New match', () => { const keep = M; freshMatch(); M.deck = keep.deck; M.combo = keep.combo; M.tid = keep.tid; persistLive(); render(); }); else { const keep = M; freshMatch(); M.deck = keep.deck; M.combo = keep.combo; M.tid = keep.tid; persistLive(); render(); } break;
@@ -1544,10 +1870,10 @@ document.addEventListener('click', async e => {
     // build
     case 'btab': buildTab = v; location.hash = 'build'; render(); break;
     case 'pickpart': openPicker(v); break;
-    case 'choosepart': draft[pickCat] = v; if (pickCat === 'blade' && !isCX(v)) draft.assist = ''; if (pickCat === 'blade' && fixedR(v)) draft.ratchet = ''; if (pickCat === 'bit' && v === 'bit:Tr') draft.ratchet = ''; closeSheet(); render(); break;
-    case 'cleardraft': draft = {blade: '', assist: '', ratchet: '', bit: '', editing: ''}; render(); break;
-    case 'savecombo': { const id = draft.editing || uid(); const old = combo(id); Store.put('combo_' + id, {kind: 'combo', id, blade: draft.blade, assist: draft.assist, ratchet: draft.ratchet, bit: draft.bit, created: old?.created || Date.now()}); toast(draft.editing ? 'Combo updated' : 'Combo saved'); draft = {blade: '', assist: '', ratchet: '', bit: '', editing: ''}; render(); break; }
-    case 'editcombo': { const c = combo(v); draft = {blade: c.blade, assist: c.assist, ratchet: c.ratchet, bit: c.bit, editing: c.id}; window.scrollTo(0, 0); render(); break; }
+    case 'choosepart': draft[pickCat] = v; if (pickCat === 'blade' && !isCX(v)) { draft.assist = ''; draft.over = ''; } if (pickCat === 'blade' && fixedR(v)) draft.ratchet = ''; if (pickCat === 'bit' && RB_BITS.includes(v)) draft.ratchet = ''; closeSheet(); render(); break;
+    case 'cleardraft': draft = {blade: '', over: '', assist: '', ratchet: '', bit: '', editing: ''}; render(); break;
+    case 'savecombo': { const id = draft.editing || uid(); const old = combo(id); Store.put('combo_' + id, {kind: 'combo', id, blade: draft.blade, over: draft.over || '', assist: draft.assist, ratchet: draft.ratchet, bit: draft.bit, created: old?.created || Date.now()}); toast(draft.editing ? 'Combo updated' : 'Combo saved'); draft = {blade: '', assist: '', ratchet: '', bit: '', editing: ''}; render(); break; }
+    case 'editcombo': { const c = combo(v); draft = {blade: c.blade, over: c.over || '', assist: c.assist, ratchet: c.ratchet, bit: c.bit, editing: c.id}; window.scrollTo(0, 0); render(); break; }
     case 'delcombo': confirmSheet('Delete combo?', `${comboLabel(combo(v))} will be removed. Past match stats keep its name.`, 'Delete', () => { Store.del('combo_' + v); render(); }); break;
     case 'deckcombo': { const k = deckDraft.combos.indexOf(v); if (k >= 0) deckDraft.combos.splice(k, 1); else if (deckDraft.combos.length < 3) deckDraft.combos.push(v); else toast('A deck holds 3 combos. Tap one to remove it.'); render(); break; }
     case 'savedeck': { const id = deckDraft.editing || uid(); const old = deck(id); Store.put('deck_' + id, {kind: 'deck', id, name: deckDraft.name.trim() || `Deck ${S.decks.length + 1}`, combos: [...deckDraft.combos], created: old?.created || Date.now()}); toast('Deck saved'); deckDraft = {name: '', combos: [], editing: ''}; render(); break; }
@@ -1675,7 +2001,7 @@ document.addEventListener('input', e => {
   if (k === 'deckname') deckDraft.name = e.target.value;
   if (k === 'scrub') { const pv = $('#pv'); if (pv?.duration) pv.currentTime = e.target.value / 1000 * pv.duration; }
 });
-$('#camIn').addEventListener('change', e => saveClip(e.target.files[0], M?.id, 30, {round: M ? M.rounds.filter(r => r.t !== 'fault').length + 1 : 0}));
+$('#camIn').addEventListener('change', e => saveClip(e.target.files[0], M?.id, 30, {round: M ? M.rounds.filter(r => r.t !== 'fault' && r.t !== 'minus').length + 1 : 0}));
 $('#importIn').addEventListener('change', e => saveClip(e.target.files[0], ''));
 $('#backupIn').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;

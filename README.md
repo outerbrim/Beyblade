@@ -2,7 +2,7 @@
 
 A phone-first web app for Beyblade X: score battles, build combos and decks, track your collection, and keep stats, tournaments and battle clips. Sign in with Discord to sync between your phone and desktop.
 
-It's a plain static site (HTML, CSS and JavaScript, no build step), so it runs free on GitHub Pages. Discord sign-in and sync use a free Supabase project.
+It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free on Netlify. Discord sign-in and sync run on three small Netlify functions, with your data in Netlify Blobs. Nothing is always on, so nothing goes to sleep when you don't use it. This is the same setup as the X-Wing dashboard.
 
 ## Features
 
@@ -10,6 +10,7 @@ It's a plain static site (HTML, CSS and JavaScript, no build step), so it runs f
   - Casual or Competitive mode, each saved to its own stats.
   - Spin +1, Burst +2, Over +2, Xtreme +3.
   - Launch-error button showing how many faults are left.
+  - A −1 button for taking a point off (a judge's penalty or a mistake). It doesn't count as a round in stats.
   - Undo, a 3-2-1 "Go Shoot" countdown with sound, and live win rates.
   - Points to win and the launch-error limit are adjustable.
 - **Camera**
@@ -19,7 +20,7 @@ It's a plain static site (HTML, CSS and JavaScript, no build step), so it runs f
   - Combo builder (blade, CX assist, ratchet, bit) using the parts you own.
   - 3-combo decks, with a check for duplicate parts.
 - **Collection**
-  - Hasbro and Takara Tomy sets: starters, boosters, random boosters, dual packs, deck sets and event releases. Adding a set fills in its parts.
+  - Hasbro and Takara Tomy sets: starters, boosters, every random booster pull, dual packs, multipacks, deck sets, customize sets and limited releases. Adding a set fills in every part inside it.
   - Loose and custom parts.
   - Your own part photos, with bulk import and automatic white-background removal.
   - Attack/Defence/Stamina/Balance tags.
@@ -37,76 +38,65 @@ It's a plain static site (HTML, CSS and JavaScript, no build step), so it runs f
 
 **In the browser (no tools needed)**
 
-1. On GitHub, click **New repository**. Name it, for example, `beyx-tracker`, and leave it empty.
-2. On the new repo page, click **uploading an existing file**.
-3. Drag in everything inside this folder, including the `icons` and `supabase` folders, then **Commit changes**.
+1. On GitHub, open your repo (or click **New repository** and leave it empty).
+2. Click **Add file → Upload files**.
+3. Drag in everything inside this folder, including the `icons` and `netlify` folders, then **Commit changes**.
+   - If you're updating an older copy, upload the new `config.js` over the old one, and delete the `supabase` folder and any `.github` folder. Nothing uses them any more.
 
 **Or with git**
 
 ```bash
 cd beyx-tracker
-git init
-git add .
-git commit -m "Beyblade X Tracker"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/beyx-tracker.git
-git push -u origin main
+git add -A
+git commit -m "Beyblade X Tracker on Netlify"
+git push
 ```
 
-## 2. Turn on GitHub Pages
+## 2. Put it on Netlify
 
-1. In the repo, go to **Settings → Pages**.
-2. Under **Build and deployment**, choose **Deploy from a branch**, branch **main**, folder **/ (root)**, then **Save**.
-3. After a minute your app is live at `https://YOUR-USERNAME.github.io/beyx-tracker/`.
+1. Sign in at [netlify.com](https://www.netlify.com) (you already have an account from the X-Wing dashboard).
+2. **Add new site → Import an existing project → GitHub**, and pick this repo.
+3. Leave the build settings as they are. `netlify.toml` already says to publish the folder as-is and where the functions live. Click **Deploy**.
+4. Your app is live at an address like `https://beyx-tracker.netlify.app/`. You can rename it under **Site configuration → Change site name**.
 
 The app works at this point, saving on each device only. The next step adds Discord sign-in and sync.
 
 ## 3. Turn on Discord sign-in
 
-You'll need your GitHub Pages address from step 2.
+### a. Create the Discord app
 
-### a. Create the database (Supabase)
-
-1. Sign up at [supabase.com](https://supabase.com) and create a **New project**. The free plan is plenty.
-2. Open **SQL Editor**, paste in the contents of [`supabase/schema.sql`](supabase/schema.sql), and click **Run**. This creates one private table. Row-level security means each Discord account can only read and write its own data.
-3. Open **Authentication → Sign In / Providers → Discord** and keep the page open. It shows a **Callback URL** like `https://abcdefghijkl.supabase.co/auth/v1/callback`. Copy it.
-
-### b. Create the Discord app
-
-1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**. Name it something like "BeyX Tracker".
+1. Go to the [Discord Developer Portal](https://discord.com/developers/applications). Either reuse the app from the Supabase days or click **New Application** (for example "BeyX Tracker").
 2. Open **OAuth2**:
    - Copy the **Client ID**.
    - Click **Reset Secret** and copy the **Client Secret**.
-   - Under **Redirects**, add the Supabase **Callback URL** from step a.3, then **Save Changes**.
+   - Under **Redirects**, add your Netlify address followed by `/api/discord-callback`, for example `https://beyx-tracker.netlify.app/api/discord-callback`. Remove the old Supabase callback if it's there. **Save Changes**.
 
-### c. Connect them
+### b. Give Netlify the keys
 
-1. Back in Supabase on the **Discord** provider page, turn it on and paste the **Client ID** and **Client Secret**. Save.
-2. Go to **Authentication → URL Configuration**:
-   - **Site URL:** your Pages address, for example `https://YOUR-USERNAME.github.io/beyx-tracker/`.
-   - **Redirect URLs:** add the same address. Add `http://localhost:8000/` as well if you'll test locally.
-3. Go to **Project Settings → API** (or **API Keys**) and copy the **Project URL** and the **anon / public** key.
-4. Put both into [`config.js`](config.js):
+In Netlify, open your site, then **Site configuration → Environment variables → Add a variable**, and add these three:
 
-   ```js
-   window.BEYX_CONFIG = {
-     supabaseUrl: 'https://abcdefghijkl.supabase.co',
-     supabaseAnonKey: 'eyJhbGciOi...'
-   };
-   ```
+| Key | Value |
+|---|---|
+| `DISCORD_CLIENT_ID` | the Client ID from step a |
+| `DISCORD_CLIENT_SECRET` | the Client Secret from step a |
+| `SESSION_SECRET` | any long random text, for example 40+ random letters and numbers. It signs everyone's sign-in, so keep it private. Changing it signs everyone out. |
 
-5. Commit the change. In the browser, open `config.js` on GitHub, click the pencil, paste, then **Commit**.
+Then open **Deploys → Trigger deploy → Deploy site**, so the functions pick up the keys.
 
-Reload the app and **Sign in with Discord** appears in Setup and the sidebar. Sign in on your phone and your desktop and everything syncs live. Video files are the exception; see "Clips and storage" below.
+Reload the app and **Sign in with Discord** appears in Setup and the sidebar. Sign in on your phone and your desktop and everything syncs by itself. There's no sync button: changes go up straight away, and your other devices pick them up when you open the app, when you switch back to it, and every 20 seconds while it's open. Changes made offline wait on the device and go up when you're back online. Video files are the exception; see "Clips and storage" below.
 
-> The anon key is meant to be public, so it's fine in a public repo. Never put the **service_role** key or the Discord **Client Secret** in this repo. The secret only goes into Supabase.
+> Never put the Discord **Client Secret** or the **SESSION_SECRET** in this repo. They only go into Netlify's environment variables.
 
-## 4. Bring over your data from the earlier version
+## 4. Bring over your data
 
-1. In the earlier version of the app, open **Setup → Export backup**.
-2. In this version, sign in with Discord first, then open **Setup → Import backup** and choose that file.
+**From the Supabase version:** browsers keep each site's data separately, so the new Netlify address starts empty. Your data is still saved in the browser at the old address, and a backup file moves it across:
 
-Everything you import goes into your Discord account and syncs to your other devices.
+1. On the **old** address (the GitHub Pages one), open **Setup → Export backup**.
+2. On the **new** Netlify address, sign in with Discord, then **Setup → Import backup** and choose that file.
+
+Everything you import goes into your Discord account and syncs to your other devices. You only need to do this on one device. Once it's across, you can turn off GitHub Pages (**Settings → Pages**) and delete the Supabase project.
+
+**Anything made while signed out** on a device is added to your account the first time you sign in there.
 
 ## Install on your phone
 
@@ -121,17 +111,19 @@ Open your Pages address and add it to your home screen. It then opens full-scree
 - **Keeping clips safe:** use **Save** on a clip to put it in your gallery.
 - **Storage meter:** the meter in Clips shows how much space the browser gives the app on that phone.
 - **Frame rate:** phone browsers usually record at 30 or 60 fps. The picker only offers what your camera reports. For 120/240 fps slow-mo, film with your phone's camera app in Slo-mo mode, then use **Clips → Import video**.
-- **HTTPS required:** the camera only works over HTTPS (GitHub Pages) or on `localhost`.
+- **HTTPS required:** the camera only works over HTTPS (Netlify) or on `localhost`.
 
 ## Run it locally
 
-Any static web server works:
+Any static web server works for everything except sign-in and sync:
 
 ```bash
 cd beyx-tracker
 python3 -m http.server 8000
 # open http://localhost:8000/
 ```
+
+To try sign-in locally too, use the Netlify CLI (`npm i -g netlify-cli`, then `netlify dev`). Add `http://localhost:8888/api/discord-callback` to the Discord app's redirects, and put the three keys in a `.env` file that you don't commit.
 
 ## Project layout
 
@@ -140,26 +132,38 @@ beyx-tracker/
 ├── index.html            page shell
 ├── styles.css            design tokens (light + dark), layout, components
 ├── app.js                the app: parts database, scorer, camera, sync, views
-├── config.js             your Supabase URL + anon key (fill in)
+├── config.js             turn cloud sync on or off
 ├── manifest.webmanifest  home-screen install
 ├── icons/                app icons
-└── supabase/schema.sql   database table + security rules
+├── netlify.toml          Netlify settings (publish folder, functions folder)
+├── package.json          the one dependency the functions use (@netlify/blobs)
+└── netlify/
+    ├── lib/auth.mjs                signs and checks sign-in tokens
+    └── functions/
+        ├── discord-login.mjs       /api/discord-login: sends you to Discord
+        ├── discord-callback.mjs    /api/discord-callback: Discord sends you back here
+        └── sync.mjs                /api/sync: saves and loads your items
 ```
 
 ### Updating the parts database
 
-Parts and products live at the top of `app.js`:
+Parts and products live at the top of `app.js`. The catalogue was rebuilt from the Beyblade Wiki's Takara Tomy and Hasbro product lists in December 2026, up to BX-57, UX-22 and CX-20.
 
 | What you're adding | Where it goes |
 |---|---|
 | Blades, with type and series | `BLADES` |
 | Hasbro names | `HASBRO` |
 | CX assist blades | `ASSISTS` |
+| CX over blades (the extra ring on Expand blades, such as the T in TQ5-50GN) | `OVERS` |
 | Ratchets | `RATCHETS` |
 | Bits | `BITS` |
-| Products, written as `"Blade\|Assist\|Ratchet\|Bit"` combos | `SETS` |
+| Blades with the ratchet built in (Bullet Griffon, Glory Valkyrie and so on) | `FIXED_RATCHET_BLADES` |
+| Products, written as `"Blade\|Assist\|Ratchet\|Bit\|Over"` combos (leave the over off if there isn't one) | `SETS` |
 
-New releases are usually one line in `SETS`, plus a line in `BLADES` if the blade is new.
+- **New releases:** usually one line in `SETS`, plus a line in `BLADES` if the blade is new.
+- **Random boosters:** get one `SETS` line per possible pull, because each box holds only one.
+- **Customize sets with loose parts:** write each loose part as its own combo, for example `"||1-70|"` for a ratchet or `"|||LR"` for a bit.
+- **Renaming a set:** that changes its key. Add the old key to `SET_ALIAS` so anyone who owns it keeps their count.
 
 ## Notes
 
