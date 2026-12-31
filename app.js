@@ -1,4 +1,4 @@
-const APP_VERSION = 16;
+const APP_VERSION = 21;
 /* ================= PARTS DATABASE (Takara Tomy Beyblade X) =================
    Sets, blades and parts checked against the Beyblade Wiki product lists (Takara Tomy and Hasbro), Dec 2026. */
 const BLADES = [
@@ -461,6 +461,43 @@ const SET_ALIAS = {"BX-14~random-booster-vol-1": "BX-14~random-booster-vol-1-sha
 const PART_ALIAS = {"blade:bahamut-bliz": "blade:bahamut-blitz", "blade:helm-knight": "blade:knight-shield", "blade:ring-aether": "blade:heaven-s-ring", "blade:suppress-superion": "blade:siegsuperion", "blade:tread-croc": "blade:croco-tread", "assist:BK": ["over:B", "assist:K"], "assist:GV": ["over:G", "assist:V"], "assist:FE": ["over:F", "assist:E"], "assist:PO": ["over:P", "assist:O"], "assist:OW": ["over:O", "assist:W"]};
 
 const stadiumName = id => STADIUMS.find(x => x[0] === id)?.[1] || '';
+// Colourways: parts that come in a different colour in a particular set, from the Beyblade Wiki part pages
+// ("Products" lists, Dec 2026). setKey → {partId: colour}. Parts not listed come in their standard colour.
+const PART_COLOURS = {"UX-21~hells-nether-deck-set":{"blade:wyvern-hover":"Green","blade:silver-wolf":"Metal Coat: Violet"},"Limited~wyvern-hover-2-80gn-metal-coat-violet":{"blade:wyvern-hover":"Metal Coat: Violet"},"Hasbro~drop-attack-battle-set":{"blade:wyvern-hover":"Green","bit:LR":"Navy blue"},"Limited~dran-dagger-2-80gp-metal-coat-black-giants":{"ratchet:2-80":"Giants","bit:GP":"Giants","blade:dran-dagger":"Metal Coat: Black, Giants"},"BX-07~start-dash-set":{"ratchet:3-60":"Special","bit:F":"Special","blade:dran-sword":"Special"},"BX-17~battle-entry-set":{"ratchet:3-60":"Red","ratchet:4-80":"Blue","bit:B":"Blue","bit:F":"Red","blade:wizard-arrow":"Blue","blade:dran-sword":"Red"},"Limited~dran-sword-3-60f-metal-coat-bronze":{"ratchet:3-60":"Bronze","bit:F":"Bronze","blade:dran-sword":"Metal Coat: Bronze"},"Limited~dran-sword-3-60f-metal-coat-silver":{"ratchet:3-60":"Silver","bit:F":"Silver","blade:dran-sword":"Metal Coat: Silver"},"Limited~dran-sword-3-60f-metal-coat-gold":{"ratchet:3-60":"Gold","bit:F":"Gold","blade:dran-sword":"Metal Coat: Gold"},"Limited~dran-sword-3-60f-sushiro-ver":{"ratchet:3-60":"Sushiro","bit:F":"Sushiro","blade:dran-sword":"Sushiro"},"Dual~tail-viper-5-80o-sword-dran-3-60f":{"ratchet:3-60":"Red","bit:F":"Red","blade:dran-sword":"Red"},"Dual~tackle-goat-2-70n-sword-dran-3-60f":{"ratchet:3-60":"Red","bit:F":"Red","blade:dran-sword":"Red"},"BX-23~phoenix-wing-9-60gf":{"bit:GF":"Dark purple","blade:phoenix-wing":"Metal Coat: Red · Red and yellow"},"Limited~phoenix-wing-9-60gf":{"bit:GF":"Dark purple","blade:phoenix-wing":"Metal Coat: Red · Red and yellow"},"Limited~shark-edge-5-60gf-metal-coat-blue":{"bit:GF":"Red","blade:shark-edge":"Metal Coat: Blue · Opaque blue"},"Limited~phoenix-wing-9-60gf-metal-coat-black-tatsuya-kitani-version":{"bit:GF":"Tatsuya Kitani","ratchet:9-60":"Tatsuya Kitani","blade:phoenix-wing":"Metal Coat: Black · Tatsuya Kitani Version · Black and red"},"Limited~whale-wave-1-80gf-metal-coat-blue-fishing-spirits-wonder-version":{"bit:GF":"Fishing Spirits Wonder Version · Blue and orange","blade:whale-wave":"Metal Coat: Blue Fishing Spirits Wonder Ver. · Blue and orange","ratchet:1-80":"Fishing Spirits Wonder"},"UX-07~phoenix-rudder-deck-set":{"bit:GF":"Blue","blade:phoenix-rudder":"Metal Coat: Red"},"Hasbro~deluxe-string-launcher-2-pack":{"bit:GF":"Dark purple","ratchet:9-60":"Red","blade:phoenix-wing":"Metal Coat: Red · Red and yellow"},"Limited~valkyrie-volt-s4-70v-metal-coat-gold":{"ratchet:4-70":"Gunmetal","assist:S":"Gunmetal","blade:valkyrie-volt":"Gunmetal","bit:V":"Gunmetal"},"BX-04~knight-shield-3-80n":{"blade:knight-shield":"Green"},"BX-06~knight-shield-3-80n":{"blade:knight-shield":"Blue"},"BX-08~3on3-deck-set":{"blade:knight-shield":"Red","blade:wizard-arrow":"Green","blade:hells-scythe":"Yellow"},"BX-14~random-booster-vol-1-shark-edge-3-60lf":{"blade:shark-edge":"Opaque yellow"},"BX-14~random-booster-vol-1-shark-edge-4-80n":{"blade:shark-edge":"Opaque yellow"},"BX-14~random-booster-vol-1-hells-scythe-4-80lf":{"blade:hells-scythe":"Green"},"BX-14~random-booster-vol-1-knight-shield-4-60lf":{"blade:knight-shield":"Cyan"},"BX-14~random-booster-vol-1-wizard-arrow-3-60t":{"blade:wizard-arrow":"Brown"},"BX-20~dran-dagger-deck-set":{"blade:knight-shield":"Purple","blade:shark-edge":"Green","bit:R":"Blue"},"BX-53~all-in-one-set":{"blade:knight-shield":"Version 2.0","blade:wizard-arrow":"Version 2.0","blade:aero-pegasus":"Double Metal Coat: Blue×Cyan"},"Dual~yell-kong-3-60gb-helm-knight-5-80t":{"blade:knight-shield":"Purple"},"Limited~dranzer-spiral-3-80t-black-version":{"bit:T":"Black","ratchet:3-80":"Black","blade:dranzer-spiral":"Black"},"Limited~hells-scythe-4-60t-metal-coat-gold":{"bit:T":"Gold","ratchet:4-60":"Gold","blade:hells-scythe":"Metal Coat: Gold · Gold"},"Limited~scorpio-spear-0-70z-metal-coat-magenta":{"blade:scorpio-spear":"Metal Coat: Magenta"},"Limited~evangelion-deck-set":{"ratchet:0-70":"Unit-00","ratchet:2-70":"Unit-02","assist:B":"Unit-00","assist:T":"Unit-02","bit:E":"Unit-00","blade:eva-brave":"Unit-01","blade:eva-brush":"Unit-02","ratchet:1-70":"Unit-01","blade:eva-arc":"Unit-00 Version Metal Coat: Orange","bit:A":"Unit-02","bit:V":"Unit-01","assist:A":"Unit-01"},"Limited~samurai-steel-5-70gf":{"blade:samurai-steel":"Metal Coat: White"},"UX-05~random-booster-shinobi-shadow-select-shinobi-shadow-1-80mn":{"blade:shinobi-shadow":"Yellow","bit:MN":"Light green"},"UX-05~random-booster-shinobi-shadow-select-shinobi-shadow-9-60lf":{"blade:shinobi-shadow":"Yellow"},"UX-05~random-booster-shinobi-shadow-select-shinobi-shadow-3-70gp":{"blade:shinobi-shadow":"Yellow"},"UX-12~random-booster-vol-5-shinobi-shadow-3-80f":{"blade:shinobi-shadow":"Blue"},"UX-10~customize-set-u":{"bit:MN":"Dark green","bit:R":"Red","blade:tyranno-beat":"Metal Coat: Red","blade:hells-hammer":"Metal Coat: Blue"},"Hasbro~x-treme-expansion-pack":{"bit:MN":"Dark green","blade:hells-hammer":"Metal Coat: Blue"},"Limited~samurai-saber-2-70l-metal-coat-orange":{"blade:samurai-saber":"Metal Coat: Orange","ratchet:2-70":"Dark green","bit:L":"Orange"},"Limited~samurai-saber-5-60k-metal-coat-samurai-blue-japan-national-football-team-ver":{"blade:samurai-saber":"Metal Coat: Samurai Blue Japan National Football Team","ratchet:5-60":"Japan National Football Team","bit:K":"Japan National Football Team Version · Clear blue and navy blue"},"UX-09~samurai-saber-2-70l":{"ratchet:2-70":"Light green","bit:L":"Purple"},"Limited~bucks-antlers-b2-60d-metal-coat-orange":{"blade:bucks-antlers":"Metal Coat: Orange"},"CX-04~battle-entry-set-c":{"assist:B":"Special","bit:W":"Special","blade:perseus-dark":"Special","bit:V":"Special","ratchet:6-80":"Special"},"Limited~cobalt-dragoon-2-60c-metal-coat-black":{"ratchet:2-60":"Black","blade:cobalt-dragoon":"Metal Coat: Black","bit:C":"Black"},"Limited~shark-edge-2-60gp-metal-coat-black-fishing-spirits-wonder-version":{"ratchet:2-60":"Fishing Spirits Wonder","bit:GP":"Fishing Spirits Wonder","blade:shark-edge":"Metal Coat: Black Fishing Spirits Wonder Ver. · Black and orange"},"UX-04~battle-entry-set-u":{"bit:DB":"Special","ratchet:5-70":"Special","ratchet:1-60":"Special","bit:A":"Special","blade:dran-buster":"Special","blade:wizard-rod":"Special"},"Limited~leon-claw-5-60p-metal-coat-gold":{"ratchet:5-60":"Gold","blade:leon-claw":"Metal Coat: Gold","bit:P":"Gold"},"Limited~leon-fang-t4-60a-red-ver":{"assist:T":"Red","ratchet:4-60":"Red","bit:A":"Red","blade:leon-fang":"Red"},"Hasbro~fang-leon-t-4-60u":{"assist:T":"Red"},"Dual~knife-shinobi-4-80hn-keel-shark-3-80f":{"blade:shark-edge":"Green"},"Limited~dran-brave-s6-60v-metal-coat-black":{"blade:dran-brave":"Metal Coat: Black","assist:S":"Gold","bit:V":"Gold","ratchet:6-60":"Gold"},"Limited~cobalt-drake-4-60f-clear-ver":{"bit:F":"Clear","ratchet:4-60":"Clear","blade:cobalt-drake":"Clear"},"Limited~cobalt-dragoon-9-60f-metal-coat-white-j-league-ver":{"bit:F":"J.League","ratchet:9-60":"J.League","blade:cobalt-dragoon":"Metal Coat: White J.League"},"UX-08~silver-wolf-3-80fb":{"blade:silver-wolf":"Silver"},"Hasbro~rival-rumble-pack":{"blade:silver-wolf":"Silver","blade:leon-crest":"Black","blade:weiss-tiger":"White","assist:R":"Blue","blade:hornet-fort":"Yellow","blade:gill-shark":"Orange"},"CX-18~random-booster-brachio-whip-select-brachio-whip-ow5-70nr":{"over:O":"Black"},"Hasbro~t-rex-and-mosasaurus-multipack-set":{"blade:mosasaurus":"Jurassic World","blade:t-rex":"Jurassic World"},"Limited~t-rex-and-mosasaurus-multipack-set":{"blade:mosasaurus":"Jurassic World","blade:t-rex":"Jurassic World"},"BX-35~random-booster-vol-4-wizard-rod-1-60r":{"bit:R":"Green"},"BX-35~random-booster-vol-4-phoenix-wing-5-80h":{"blade:phoenix-wing":"Blue"},"BX-46~battle-entry-set-infinity":{"bit:R":"White","blade:cobalt-drake":"Metal Coat: Red"},"Hasbro~xtreme-battle-set":{"bit:R":"Blue"},"Hasbro~captain-america-and-red-hulk-multipack-set":{"bit:R":"Red"},"Hasbro~spider-man-and-hulk-multipack-set":{"bit:R":"Clear blue and red"},"BX-03~wizard-arrow-4-80b":{"blade:wizard-arrow":"Yellow"},"BX-05~wizard-arrow-4-80b":{"blade:wizard-arrow":"Red"},"BX-21~hells-chain-deck-set":{"blade:wizard-arrow":"Orange"},"BX-24~random-booster-vol-2-wizard-arrow-4-80gb":{"blade:wizard-arrow":"Purple"},"Limited~kraken-wriggle-s3-70o-metal-coat-blue":{"blade:kraken-wriggle":"Metal Coat: Blue"},"Limited~bey-kick-off-set-fc-barcelona-version":{"ratchet:3-70":"FC Barcelona","bit:H":"FC Barcelona","blade:hells-hammer":"Metal Coat: Red FC Barcelona"},"Limited~aero-pegasus-3-70a-red-ver":{"ratchet:3-70":"Red","bit:A":"Red","blade:aero-pegasus":"Red"},"Limited~phoenix-wing-9-80db-bladers-select-bey":{"blade:phoenix-wing":"Metal Coat: Navy · Navy blue and green"},"Limited~dran-sword-1-60v-metal-coat-black-j-league-ver":{"ratchet:1-60":"J.League","bit:V":"J.League","blade:dran-sword":"Metal Coat: Black J.League"},"Limited~dran-buster-1-60a-metal-coat-red":{"ratchet:1-60":"Red","bit:A":"Red","blade:dran-buster":"Metal Coat: Violet"},"Limited~dran-buster-1-60a-color-choice-booster":{"ratchet:1-60":"Color Choice Booster","blade:dran-buster":"Metal Coat: Violet"},"Limited~dran-buster-1-60a-metal-coat-blue-fc-barcelona-version":{"ratchet:1-60":"FC Barcelona","bit:A":"FC Barcelona","blade:dran-buster":"Metal Coat: Violet"},"CX-20~customize-set-c":{"bit:LR":"Yellow","bit:K":"Blue","blade:hells-scythe":"Version 2.0","blade:wizard-rod":"Metal Coat: Blue"},"UX-11~impact-drake-9-60lr":{"bit:LR":"Navy blue"},"UX-18~random-booster-vol-8-weiss-tiger-4-80lr":{"bit:LR":"Red","blade:weiss-tiger":"Red"},"Dual~circle-ghost-4-60lr-hack-viking-4-55o":{"bit:LR":"Green"},"CX-05~random-booster-vol-6-hells-reaper-t4-70k":{"bit:K":"Yellow"},"CX-05~random-booster-vol-6-leon-crest-9-80k":{"blade:leon-crest":"White","bit:K":"Yellow"},"CX-05~random-booster-vol-6-whale-wave-7-60k":{"bit:K":"Yellow"},"UX-06~leon-crest-7-60gn":{"blade:leon-crest":"Black"},"Dual~cowl-sphinx-1-80gf-crest-leon-7-60gn":{"blade:leon-crest":"Black"},"Dual~clamp-crab-9-65s-crest-leon-4-55a":{"blade:leon-crest":"White"},"Limited~spinosaurus-and-quetzalcoatlus-multipack-set":{"blade:spinosaurus":"Jurassic World","blade:quetzalcoatlus":"Jurassic World"},"Hasbro~spinosaurus-and-quetzalcoatlus-multipack-set":{"blade:spinosaurus":"Jurassic World","blade:quetzalcoatlus":"Jurassic World"},"Limited~wizard-arc-r4-55lo-metal-coat-black":{"blade:wizard-arc":"Metal Coat: Black","assist:R":"Pink"},"Limited~dran-arc-s2-70k-metal-coat-blue":{"blade:dran-arc":"Metal Coat: Blue","bit:K":"Blue"},"BX-33~weiss-tiger-3-60u":{"blade:weiss-tiger":"White"},"Dual~pearl-tiger-3-60u-gill-shark-4-70o":{"blade:weiss-tiger":"White","blade:gill-shark":"Orange"},"Dual~coil-orochi-6-60lf-pearl-tiger-3-85wb":{"blade:weiss-tiger":"Red"},"Hasbro~lightning-hunters-multipack":{"blade:weiss-tiger":"White"},"Limited~cobalt-drake-4-60f-metal-coat-blue":{"blade:cobalt-drake":"Metal Coat: Blue"},"UX-17~meteor-dragoon-3-70j":{"blade:meteor-dragoon":"Metal Coat: White"},"Limited~meteor-dragoon-3-70j-metal-coat-orange":{"blade:meteor-dragoon":"Metal Coat: Orange"},"Hasbro~meteoroid-dragoon-deluxe-left-spin-string-launcher-set":{"blade:meteor-dragoon":"Metal Coat: White"},"Hasbro~yggdrasil-team-pack":{"blade:phoenix-rudder":"Metal Coat: Red"},"Limited~dran-deck-starter":{"blade:dran-dagger":"Metal Coat: White","blade:dran-sword":"Metal Coat: White","blade:dran-buster":"Metal Coat: White"},"CX-11~emperor-might-deck-set":{"blade:golem-rock":"Metal Coat: Green","blade:emperor-might":"Metal Coat: Black","blade:gill-shark":"Purple"},"BX-01~dran-sword-3-60f":{"blade:dran-sword":"Katsushika City"},"Limited~dran-sword-3-60f":{"blade:dran-sword":"Katsushika City"},"Limited~beyblade-25th-anniversary-set":{"blade:dran-sword":"Holo Sticker"},"Limited~dran-sword-3-60f-version-2-0":{"blade:dran-sword":"Holo Sticker"},"Hasbro~beyblade-25th-anniversary-set":{"blade:dran-sword":"Holo Sticker"},"Limited~croco-crunch-2-60q":{"blade:croc-crunch":"Metal Coat: Green"},"Hasbro~bite-croc-deluxe-string-launcher-custom-grip-set":{"blade:croc-crunch":"Metal Coat: Green"},"Dual~brace-triceratops-m-85bs-dagger-dran-7-55k":{"bit:K":"Pink"},"CX-02~wizard-arc-r4-55lo":{"assist:R":"Yellow"},"Hasbro~fort-hornet-r-7-60t":{"assist:R":"Blue","blade:hornet-fort":"Yellow"},"BX-02~hells-scythe-4-60t":{"blade:hells-scythe":"Red"},"Limited~hells-scythe-4-60t":{"blade:hells-scythe":"Red"},"BX-48~random-booster-vol-9-hells-scythe-3-85gb":{"blade:hells-scythe":"Gold"},"Limited~hells-scythe-3-80f-sp-x-bey":{"blade:hells-scythe":"SP X Bey · Blue"},"Limited~mammoth-tusk-2-80e-metal-coat-black":{"blade:mammoth-tusk":"Metal Coat: Black"},"CX-07~pegasus-blast-atr":{"blade:pegasus-blast":"Metal Coat: Green"},"Limited~pegasus-blast-atr-metal-coat-red":{"blade:pegasus-blast":"Metal Coat: Red"},"Limited~shinobi-knife-4-60lf-metal-coat-blue":{"blade:knife-shinobi":"Metal Coat: Blue"},"Limited~hells-chain-5-60ht-metal-coat-black":{"blade:hells-chain":"Metal Coat: Black"},"UX-20~glory-valkyrie-lf":{"blade:glory-valkyrie":"Metal Coat: White"},"Limited~glory-valkyrie-lf-metal-coat-blue":{"blade:glory-valkyrie":"Metal Coat: Blue"},"Limited~knight-mail-3-85bs-metal-coat-navy":{"blade:knight-mail":"Metal Coat: Navy"},"CX-13~bahamut-blitz-bk1-50i":{"bit:I":"Blue","over:B":"Black","assist:K":"Black","ratchet:1-50":"Pink"},"CX-16~start-dash-set-c":{"bit:I":"White","over:B":"Blue","assist:K":"White","ratchet:1-50":"Blue"},"Limited~drake-brave-g4-70i-metal-coat-blue":{"bit:I":"Purple"},"Limited~bahamut-blitz-bk1-50i-metal-coat-black":{"bit:I":"Gold","blade:bahamut-blitz":"Metal Coat: Black","over:B":"White","assist:K":"Gold","ratchet:1-50":"White"},"Limited~aero-pegasus-3-70a":{"blade:aero-pegasus":"Double Metal Coat: Blue×Green"}};
+const STD = 'Standard';
+const colourOf = (setKey, pid) => PART_COLOURS[setKey]?.[pid] || STD;
+const cslug = c => slug(c);
+// A swatch for a colourway name, used to tint the drawn icon (null when the name isn't a colour, e.g. "Jurassic World")
+const COLOUR_WORDS = [['gunmetal', '#5b6470'], ['navy', '#24356b'], ['magenta', '#c2188b'], ['violet', '#7c4dd6'], ['purple', '#7c4dd6'], ['pink', '#e85d9a'], ['red', '#d93a2b'],
+  ['orange', '#ee7a1f'], ['gold', '#c9a227'], ['yellow', '#e8c21a'], ['lime', '#8bc43c'], ['green', '#1f9d55'], ['cyan', '#1fb5c8'], ['teal', '#1b9aa0'], ['blue', '#2f62e0'],
+  ['brown', '#8a5a33'], ['bronze', '#a8703a'], ['silver', '#a9b1bb'], ['white', '#e9edf2'], ['black', '#2a2d33'], ['clear', '#bcd3e6']];
+function colourHex(label) {
+  if (!label || label === STD) return null;
+  const l = label.toLowerCase().replace(/metal coat:?/, '');
+  let hit = null, at = 1e9;
+  for (const [w, hex] of COLOUR_WORDS) { const k = l.indexOf(w); if (k >= 0 && k < at) { at = k; hit = hex; } }
+  if (!hit) return null;
+  return /dark/.test(l) ? `color-mix(in srgb,${hit} 70%,#000)` : /light/.test(l) ? `color-mix(in srgb,${hit} 60%,#fff)` : hit;
+}
+// Every colourway a part comes in, with the sets it comes from
+function colourways(pid) {
+  const out = {[STD]: {label: STD, sets: []}};
+  for (const s of SETS_X) { if (!s.combos.some(c => comboParts(c).includes(pid))) continue; const c = colourOf(s.key, pid); (out[c] = out[c] || {label: c, sets: []}).sets.push(s); }
+  if (!out[STD].sets.length && Object.keys(out).length > 1) delete out[STD];
+  return Object.values(out);
+}
+// How many of a part you own in each colourway (sets you own; loose parts count as standard)
+function ownedColourways(pid) {
+  const out = {};
+  for (const [k, q] of Object.entries(S.coll?.sets || {})) { const s = SET_BY_KEY[k]; if (!s || !q) continue; const n = s.combos.reduce((a, c) => a + comboParts(c).filter(x => x === pid).length, 0); if (!n) continue; const c = colourOf(k, pid); out[c] = (out[c] || 0) + n * q; }
+  const loose = S.coll?.extra?.[pid] || 0; if (loose > 0) out[STD] = (out[STD] || 0) + loose;
+  return out;
+}
+// The colourway to show for a part in your collection: the one you own most of, preferring a special one when tied
+function featuredColour(pid) {
+  const o = ownedColourways(pid); const e = Object.entries(o).sort((a, b) => b[1] - a[1] || (a[0] === STD ? 1 : -1));
+  return e.length ? e[0][0] : STD;
+}
 /* ================= UTIL ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -523,7 +560,7 @@ function comboLabel(c) {
 /* ================= PART ICONS (original generated art) ================= */
 function partSVG(p) {
   if (!p) return '';
-  const tc = `var(--tc)`;
+  const tc = `var(--vc, var(--tc))`;
   if (p.cat === 'blade') {
     const h = hash(p.name), n = 3 + (h % 4), rot = h % 60;
     let lobes = '';
@@ -535,13 +572,13 @@ function partSVG(p) {
     return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="${tc}" opacity=".14"/>${lobes}<circle cx="32" cy="32" r="12" fill="var(--surface)" stroke="${tc}" stroke-width="2"/><text x="32" y="36.5" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="11" fill="var(--ink)">${esc(ini)}</text></svg>`;
   }
   if (p.cat === 'assist' || p.cat === 'over') {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--line)" stroke-width="6"/><path d="M12 32 A20 20 0 0 1 32 12" stroke="var(--accent)" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 32 A20 20 0 0 1 32 52" stroke="var(--accent)" stroke-width="7" fill="none" stroke-linecap="round"/><text x="32" y="37" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="13" fill="var(--ink)">${esc(p.code)}</text></svg>`;
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="var(--line)" stroke-width="6"/><path d="M12 32 A20 20 0 0 1 32 12" stroke="var(--vc, var(--accent))" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 32 A20 20 0 0 1 32 52" stroke="var(--vc, var(--accent))" stroke-width="7" fill="none" stroke-linecap="round"/><text x="32" y="37" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="13" fill="var(--ink)">${esc(p.code)}</text></svg>`;
   }
   if (p.cat === 'ratchet') {
     const [pr, ht] = p.code.split('-'); const n = /^\d$/.test(pr) ? (+pr || 10) : 8;
     let teeth = '';
-    for (let k = 0; k < n; k++) teeth += `<rect x="30" y="7" width="4" height="8" rx="1" fill="var(--muted)" transform="rotate(${k * 360 / n} 32 32)"/>`;
-    return `<svg viewBox="0 0 64 64" aria-hidden="true">${teeth}<circle cx="32" cy="32" r="18" fill="var(--surface)" stroke="var(--muted)" stroke-width="3"/><text x="32" y="35" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="10" fill="var(--ink)">${esc(p.code)}</text><rect x="22" y="40" width="${Math.min(20, (+ht || 60) / 4.25)}" height="3" rx="1.5" fill="var(--accent)"/></svg>`;
+    for (let k = 0; k < n; k++) teeth += `<rect x="30" y="7" width="4" height="8" rx="1" fill="var(--vc, var(--muted))" transform="rotate(${k * 360 / n} 32 32)"/>`;
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">${teeth}<circle cx="32" cy="32" r="18" fill="var(--surface)" stroke="var(--vc, var(--muted))" stroke-width="3"/><text x="32" y="35" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="10" fill="var(--ink)">${esc(p.code)}</text><rect x="22" y="40" width="${Math.min(20, (+ht || 60) / 4.25)}" height="3" rx="1.5" fill="var(--accent)"/></svg>`;
   }
   if (p.cat === 'bit') {
     const nm = (p.name + ' ' + p.code).toLowerCase();
@@ -552,15 +589,30 @@ function partSVG(p) {
     else if (/flat|rush|accel|quake|cyclone|jolt|zap|level|turbo/.test(nm)) tip = 'M18 36 L46 36 L42 52 L22 52 Z';
     else tip = 'M20 36 L44 36 L38 54 L26 54 Z';
     const gear = /gear/.test(nm) ? `<path d="M16 30 h4 v-4 h4 v4 h4 v-4 h4 v4 h4 v-4 h4 v4 h4 v-4 h4 v4" stroke="var(--muted)" stroke-width="2" fill="none"/>` : '';
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="10" width="32" height="26" rx="6" fill="var(--surface)" stroke="var(--muted)" stroke-width="2.5"/>${gear}<path d="${tip}" fill="${tc}"/><text x="32" y="27" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="${p.code.length > 2 ? 9 : 11}" fill="var(--ink)">${esc(p.code)}</text></svg>`;
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="10" width="32" height="26" rx="6" fill="var(--surface)" stroke="var(--vc, var(--muted))" stroke-width="2.5"/>${gear}<path d="${tip}" fill="${tc}"/><text x="32" y="27" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-weight="700" font-size="${p.code.length > 2 ? 9 : 11}" fill="var(--ink)">${esc(p.code)}</text></svg>`;
   }
   return '';
 }
-function icon(pid, sz) {
+// Part photos published with the app (part-photos.json next to index.html), seen by everyone.
+// A player's own photos (S.photos) take priority over these.
+let APP_PHOTOS = {};
+fetch('part-photos.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j || typeof j.photos !== 'object') return;
+  const out = {}; for (const [pid, src] of Object.entries(j.photos)) if (typeof src === 'string' && /^data:image\/(webp|png|jpeg);base64,/.test(src)) out[pid.includes('@') ? canonPid(pid.split('@')[0]) + '@' + pid.split('@')[1] : canonPid(pid)] = src;
+  APP_PHOTOS = out; if (typeof render === 'function' && S.settings) render(true);
+}).catch(() => {});
+// colour: a colourway name (see PART_COLOURS). Its own photo is used if there is one; otherwise the standard
+// photo with a colour dot, or the drawn icon tinted to that colour.
+function icon(pid, sz, colour) {
   const p = P[pid]; if (!p) return `<div class="pi"${sz ? ` style="--sz:${sz}px"` : ''}></div>`;
   const bp = p.base ? P[p.base] : null;
-  const ph = S.photos[pid] || (bp && S.photos[bp.id]);
-  return `<div class="pi t-${p.type || 'U'}"${sz ? ` style="--sz:${sz}px"` : ''}>${ph ? `<img src="${esc(ph)}" alt="">` : partSVG(bp || p)}</div>`;
+  const vk = colour && colour !== STD ? pid + '@' + cslug(colour) : '';
+  const vph = vk && (S.photos[vk] || APP_PHOTOS[vk]);
+  const ph = vph || S.photos[pid] || (bp && S.photos[bp.id]) || APP_PHOTOS[pid] || (bp && APP_PHOTOS[bp.id]);
+  const hex = vk ? colourHex(colour) : null;
+  const st = [sz ? `--sz:${sz}px` : '', hex && !vph ? `--vc:${hex}` : ''].filter(Boolean).join(';');
+  const dot = vk && !vph ? `<i class="pidot" style="background:${hex || 'var(--accent)'}" title="${esc(colour)}"></i>` : '';
+  return `<div class="pi t-${p.type || 'U'}${vk ? ' var' : ''}"${st ? ` style="${st}"` : ''}${vk ? ` title="${esc(colour)}"` : ''}>${ph ? `<img src="${esc(ph)}" alt="">` : partSVG(bp || p)}${ph ? dot : ''}</div>`;
 }
 
 /* ================= STATE + SYNC ================= */
@@ -584,7 +636,9 @@ const Store = {
     if (/[#&]autherr=/.test(h)) toast('Discord sign-in didn\'t work. Try again.');
     const m = /[#&]auth=([^&]+)/.exec(h);
     if (m) this.token = decodeURIComponent(m[1]);
-    if (m || /autherr/.test(h)) history.replaceState(null, '', location.pathname + location.search);
+    const bl = /[#&]blader=([A-Za-z0-9-]+)/.exec(h);
+    if (m || bl || /autherr/.test(h)) history.replaceState(null, '', location.pathname + location.search);
+    if (bl && !m) setTimeout(() => Blader.login(bl[1]), 0);
     this.user = this.readToken(this.token);
     if (!this.user) { this.token = ''; LS.set('bxt-auth', ''); }
     else LS.set('bxt-auth', this.token);
@@ -614,7 +668,7 @@ const Store = {
     if (!this.user) { this.mode = 'local'; this.status = this.configured ? 'Signed out. Saved on this device only' : 'Saved on this device only'; render(true); return Promise.resolve(); }
     if (this.busy) return this.busy;
     if (!quiet || this.mode !== 'cloud') { this.status = 'Syncing…'; render(true); }
-    this.busy = this.sync().then(() => { this.mode = 'cloud'; this.status = 'Synced to your Discord account'; },
+    this.busy = this.sync().then(() => { this.mode = 'cloud'; this.status = 'Synced to your account'; },
       e => {
         if (e.auth) { toast('Your sign-in has expired. Sign in with Discord again.'); return this.signOut(true); }
         this.status = navigator.onLine === false || e instanceof TypeError ? 'Can\'t reach the sync server. Changes are saved here and will sync later' : 'Sync error: ' + e.message;
@@ -672,8 +726,14 @@ const Store = {
   put(id, data) { this.docs[id] = data; LS.set('bxt-docs', this.docs); derive(); this.queue(id, 1); },
   del(id) { delete this.docs[id]; LS.set('bxt-docs', this.docs); derive(); this.queue(id, 0); },
   signIn() {
-    if (!this.configured) return toast('Discord sign-in only works on the hosted app (Netlify).');
-    location.href = '/api/discord-login';
+    if (!this.configured) return toast('Signing in only works on the hosted app (Netlify).');
+    signInSheet();
+  },
+  discord() { location.href = '/api/discord-login'; },
+  // sign in with a token from Discord or a Blader code
+  useToken(t) {
+    const u = this.readToken(t); if (!u) return false;
+    this.token = t; this.user = u; LS.set('bxt-auth', t); this.connect(); render(true); return true;
   },
   async signOut(expired) {
     if (!expired && Object.keys(this.pending).length) { try { await this.push(); } catch {} }
@@ -1076,6 +1136,80 @@ function lockOrder() {
   if (M.hide) { ORD.step = 'done'; paintOrder(); } else { ORD = null; $('#layer').innerHTML = ''; newOrderPrompt(); }
   render();
 }
+/* ================= BLADER CODE ACCOUNTS (no Discord needed) =================
+   A nickname plus an 8-character code (netlify/functions/blader.mjs). The code is the login, so it's shown
+   with a QR code that opens the app signed in. A signed-in player can keep bladers in their Family to see or
+   reset a lost code. */
+const Blader = {
+  async call(method, body) {
+    const r = await fetch('/api/blader', {method, headers: {...(Store.token ? {Authorization: 'Bearer ' + Store.token} : {}), ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined});
+    const j = await r.json().catch(() => ({error: 'Server error (' + r.status + ')'}));
+    return {ok: r.ok, status: r.status, ...j};
+  },
+  async create(name) {
+    const r = await this.call('POST', {op: 'create', name}).catch(() => null);
+    if (!r?.ok) return toast(r?.error || 'Couldn\'t create the account');
+    LS.set('bxt-blader-code', r.code);
+    Store.useToken(r.token); codeSheet(r.name, r.code, true);
+  },
+  async login(code) {
+    const r = await this.call('POST', {op: 'login', code}).catch(() => null);
+    if (!r?.ok) return toast(r?.error || 'Couldn\'t sign in');
+    LS.set('bxt-blader-code', String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(.{4})(.{4})$/, '$1-$2'));
+    if (Store.user && Store.user.uid !== Store.readToken(r.token)?.uid) await Store.signOut(true);
+    closeSheet(); Store.useToken(r.token); toast(`Signed in as ${r.name}`);
+  },
+  async myCode() {
+    const r = await this.call('POST', {op: 'mycode'}).catch(() => null);
+    const code = r?.ok ? r.code : LS.get('bxt-blader-code', '');
+    if (!code) return toast(r?.error || 'Couldn\'t load your code');
+    codeSheet(Store.profile.name, code, false, r?.guardian);
+  },
+  family: null,
+  async loadFamily() { const r = await this.call('GET').catch(() => null); this.family = r?.ok ? r.family : []; if (view === 'prefs') render(true); },
+  async famAct(op, extra) {
+    const r = await this.call('POST', {op, ...extra}).catch(() => null);
+    if (!r?.ok) { toast(r?.error || 'That didn\'t work'); return null; }
+    await this.loadFamily(); return r;
+  }
+};
+const bladerLink = code => `${location.origin}/#blader=${String(code).replace(/[^A-Za-z0-9]/g, '')}`;
+function qrSVG(text, px = 180) {
+  if (typeof qrcode !== 'function') return '';
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), cell = px / (n + 8); let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${((x + 4) * cell).toFixed(2)} ${((y + 4) * cell).toFixed(2)}h${cell.toFixed(2)}v${cell.toFixed(2)}h-${cell.toFixed(2)}z`;
+  return `<svg class="qr" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" role="img" aria-label="QR code"><rect width="${px}" height="${px}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function vFamily() {
+  if (Blader.family === null) { Blader.family = []; Blader.loadFamily(); }
+  const fam = Blader.family;
+  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h3>Family</h3>
+    <div class="muted" style="font-size:.86rem">Make Blader code accounts for kids or anyone without Discord: just a nickname, no email. They're in your Family, so you can always see their code or reset it if it's lost.</div>
+    ${fam.length ? `<div class="famlist">${fam.map(f => `<div class="famrow"><span class="ltav">${esc(f.name[0] || '?')}</span><div class="t"><b>${esc(f.name)}</b><small class="muted">Code hidden</small></div>
+      <div class="row" style="gap:4px"><button class="btn sm" data-a="fam-show" data-v="${f.uid}">Show code</button><button class="btn sm ghost" data-a="fam-reset" data-v="${f.uid}">New code</button><button class="btn sm ghost danger" data-a="fam-remove" data-v="${f.uid}" aria-label="Remove ${esc(f.name)} from your family">${I.x}</button></div></div>`).join('')}</div>` : ''}
+    <div class="row" style="gap:8px"><input type="text" id="famname" placeholder="Nickname, e.g. Leo" maxlength="24" style="flex:1;min-width:0"><button class="btn primary" data-a="fam-add">Add a blader</button></div>
+    <div class="row" style="gap:8px"><input type="text" id="famlink" placeholder="Or add an existing Blader code" maxlength="9" autocapitalize="characters" style="flex:1;min-width:0;text-transform:uppercase"><button class="btn" data-a="fam-link">Add to family</button></div></div>`;
+}
+function signInSheet() {
+  openSheet('Sign in', `<div style="display:flex;flex-direction:column;gap:14px">
+    <div class="muted">Signing in saves everything to an account and syncs it between devices. It's also how you join live matches and live tournaments.</div>
+    <button class="btn discord" data-a="signin-discord">Sign in with Discord</button>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px;padding:12px"><b>No Discord? Use a Blader code</b>
+      <div class="muted" style="font-size:.86rem">Just a nickname and a secret code. No email or personal details needed, so it's great for younger players.</div>
+      <div class="row" style="gap:8px"><input type="text" id="blcode" placeholder="Your code, e.g. BX7K-Q2MD" autocapitalize="characters" autocomplete="off" maxlength="9" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.1em;font-family:var(--display)"><button class="btn primary" data-a="bl-login">Sign in</button></div>
+      <div class="row" style="gap:8px"><input type="text" id="blname" placeholder="New? Pick a nickname" maxlength="24" autocomplete="off" style="flex:1;min-width:0"><button class="btn" data-a="bl-create">Create a Blader code</button></div>
+      <div class="muted" style="font-size:.8rem">Don't use your real full name. If a grown-up has made you a code, type it above or scan their QR code with your camera.</div></div></div>`);
+}
+function codeSheet(name, code, fresh, guardian) {
+  openSheet(fresh ? 'Your Blader code' : `${name}'s Blader code`, `<div class="codesheet" style="display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
+    ${fresh ? `<div><b>Welcome, ${esc(name)}!</b><div class="muted">This code is your login. Write it down, take a photo of it, or ask a grown-up to keep it safe.</div></div>` : `<div class="muted">This code is ${guardian === undefined ? 'the' : 'your'} login. Keep it secret: anyone with it can use the account.</div>`}
+    <div class="blcode num">${esc(code)}</div>
+    ${qrSVG(bladerLink(code))}
+    <div class="muted" style="font-size:.84rem">On another phone or tablet, scan this with the camera to open the app signed in. Or tap Sign in → type the code.</div>
+    ${fresh ? '<div class="note" style="text-align:left">Without the code there\'s no way back into this account. A grown-up can add you to their <b>Family</b> in Settings so they can always find your code.</div>' : ''}
+    <div class="row" style="justify-content:center"><button class="btn" data-a="bl-copy" data-v="${esc(code)}">Copy code</button><button class="btn primary" data-a="sheet-close">Done</button></div></div>`);
+}
 /* ================= LIVE MATCHES (two phones) =================
    One player starts a live match and shares a 5-letter code; the other joins on their own phone.
    The server (netlify/functions/live.mjs) keeps the match and each player's secret order, and only tells each
@@ -1182,7 +1316,7 @@ const Live = {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Live.on) Live.poll(); });
 function liveSheet() {
   if (!Store.user) return openSheet('Live match', `<div style="display:flex;flex-direction:column;gap:12px"><div class="muted">Play on two phones: each player sets their deck order on their own phone (and picks a new one every 3 rounds), either phone can score, and the match is saved to both accounts.</div>
-    <div class="muted">You both need to be signed in with Discord.</div><div class="row"><button class="btn discord" data-a="signin">Sign in with Discord</button></div></div>`);
+    <div class="muted">You both need to be signed in, with Discord or a Blader code.</div><div class="row"><button class="btn discord" data-a="signin">Sign in</button></div></div>`);
   openSheet('Live match', `<div style="display:flex;flex-direction:column;gap:14px">
     <div class="muted">Play on two phones. Each player picks their deck and sets their order on their own phone, so nobody sees the other's order. Either phone can score, and the result is saved to both accounts.</div>
     <div class="note">Uses your current settings: first to ${S.settings.pointsToWin}, ${S.settings.mode}, ${({cycle: 'new order every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[S.settings.beyOrder || 'cycle']}.</div>
@@ -1752,7 +1886,7 @@ function vSets() {
     <div class="note">${brandNow() === 'takara' ? 'Showing Takara Tomy (Japanese) products.' : brandNow() === 'hasbro' ? 'Showing Hasbro products (what Kmart, Target, Big W and Toys"R"Us stock). Switch to Both or Takara Tomy to see Japanese releases. Anything you already own always shows.' : 'Showing Hasbro and Takara Tomy products. Hasbro ones are tagged.'} Set how many of each product you own and every part inside goes straight into your parts, including all three Beys in deck sets and the loose parts in customize sets. Random boosters are listed once per possible pull, so add the ones you got.</div>
     <div class="setlist">${list.map(s => { const q = S.coll.sets[s.key] || 0; const parts = s.combos.flatMap(comboParts);
       return `<div class="setrow"><span class="code">${esc(s.code)}</span>
-        <div style="display:flex;gap:3px;flex:none">${parts.slice(0, 4).map(p => icon(p, 34)).join('')}</div>
+        <div style="display:flex;gap:3px;flex:none">${parts.slice(0, 4).map(p => icon(p, 34, colourOf(s.key, p))).join('')}</div>
         <div class="info"><b>${esc(s.name).replace(/(\d)-(\d)/g, '$1&#8209;$2')}</b><small><span class="mcode">${esc(s.code)} · </span>${s.brand ? '<span class="tag" style="margin-right:4px">Hasbro</span>' : ''}${esc(s.kind)}${s.note ? ' · ' + esc(s.note) : ''}</small></div>
         <div class="stepper${q ? ' on' : ''}" aria-label="Quantity owned"><button data-a="setq-" data-v="${s.key}" aria-label="One fewer">−</button><span class="num">${q}</span><button data-a="setq+" data-v="${s.key}" aria-label="One more">+</button></div></div>`; }).join('') || `<div class="empty">${ownedOnly ? 'You haven\'t added any sets here yet. Turn off Owned only to see them all.' : 'No sets match.'}</div>`}</div></div>`;
 }
@@ -1769,7 +1903,8 @@ function vParts() {
      <div class="seg" role="group" aria-label="Official or replica"><button data-a="pkind" data-v="all" aria-pressed="${partKind === 'all'}">All</button><button data-a="pkind" data-v="official" aria-pressed="${partKind === 'official'}">Official</button><button data-a="pkind" data-v="replica" aria-pressed="${partKind === 'replica'}">Replicas${reps ? ` (${reps})` : ''}</button></div>
      <div class="row"><button class="btn sm" data-a="bulkphotos">Import photos</button>${Object.keys(S.photos).length ? `<button class="btn sm" data-a="cleanphotos">Remove white backgrounds</button>` : ''}<button class="btn sm" data-a="addpart">${I.plus}Custom part</button></div></div>
      ${partCat === 'blade' ? `<div class="legend"><span><i style="background:var(--atk)"></i>Attack</span><span><i style="background:var(--def)"></i>Defence</span><span><i style="background:var(--sta)"></i>Stamina</span><span><i style="background:var(--bal)"></i>Balance</span><span><i style="background:var(--unk)"></i>Type not set</span></div>` : ''}
-     ${list.length ? `<div class="pgrid">${list.map(p => `<button class="ptile${S.counts[p.id] ? '' : ' off'}" data-a="partdetail" data-v="${p.id}">${S.counts[p.id] ? `<span class="cnt">${S.counts[p.id]}</span>` : ''}${icon(p.id)}<span class="nm">${esc(dn(p))}</span>${tags(p)}</button>`).join('')}</div>`
+     ${list.length ? `<div class="pgrid">${list.map(p => { const oc = S.counts[p.id] ? ownedColourways(p.id) : {}; const fc = S.counts[p.id] ? featuredColour(p.id) : STD; const many = Object.keys(oc).length > 1;
+       return `<button class="ptile${S.counts[p.id] ? '' : ' off'}" data-a="partdetail" data-v="${p.id}">${S.counts[p.id] ? `<span class="cnt">${S.counts[p.id]}</span>` : ''}${icon(p.id, 0, fc)}<span class="nm">${esc(dn(p))}</span>${fc !== STD || many ? `<span class="cways">${Object.keys(oc).map(c => `<i style="background:${colourHex(c) || (c === STD ? 'var(--line)' : 'var(--accent)')}" title="${esc(c)} ×${oc[c]}"></i>`).join('')}<small>${esc(many ? Object.keys(oc).length + ' colours' : fc)}</small></span>` : ''}${tags(p)}</button>`; }).join('')}</div>`
        : partKind === 'replica' ? `<div class="empty"><h3>No replica ${CAT_LABEL[partCat].toLowerCase()}s yet</h3>Add one with Custom part and choose the official part it copies.</div>` : `<div class="empty"><h3>Nothing owned here yet</h3>Add sets you've bought, or tap any part to add it as a loose part.</div>`}`;
 }
 function cpFields(cat) {
@@ -1784,7 +1919,7 @@ function cpFields(cat) {
 function partDetail(pid) {
   const p = P[pid]; const fromSets = (S.counts[pid] || 0) - (S.coll.extra[pid] || 0);
   const inSets = SETS_X.filter(s => s.combos.some(c => comboParts(c).includes(pid)));
-  openSheet(dn(p), `<div class="row" style="flex-wrap:nowrap">${icon(pid, 96)}<div style="min-width:0"><div class="eyebrow">${CAT_LABEL[p.cat]}${p.line ? ' · ' + esc(p.line) : ''}</div>
+  openSheet(dn(p), `<div class="row" style="flex-wrap:nowrap">${icon(pid, 96, S.counts[pid] ? featuredColour(pid) : STD)}<div style="min-width:0"><div class="eyebrow">${CAT_LABEL[p.cat]}${p.line ? ' · ' + esc(p.line) : ''}</div>
       <h2>${esc(dn(p))}</h2><div style="margin:4px 0">${tags(p)}</div><div class="muted">${p.alt ? `${S.settings.naming === 'takara' ? 'Hasbro' : 'Takara Tomy'} name: ${esc(S.settings.naming === 'takara' ? p.alt : p.name)}` : ''}</div></div></div>
     ${p.cat === 'blade' ? `<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:180px"><b>Built-in ratchet</b><div class="muted" style="font-size:.84rem">Turn on for blades like the Infinity line, where the ratchet can't be swapped. Combos then skip the ratchet.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="fixedr" data-v="${pid}"${fixedR(pid) ? ' checked' : ''}${FIXED_R.has(pid) ? ' disabled' : ''}> On</label></div>` : ''}
     ${p.cat === 'ratchet' ? '' : `<div><div class="eyebrow" style="margin-bottom:6px">Type</div><div class="seg typeseg" role="group" aria-label="Type" style="flex-wrap:wrap">${[['A', 'Attack'], ['D', 'Defence'], ['S', 'Stamina'], ['B', 'Balance'], ['', 'Not set']].map(([k, l]) => `<button class="t-${k || 'U'}" data-a="settype" data-v="${pid}" data-t="${k}" aria-pressed="${(p.type || '') === k}">${l}</button>`).join('')}</div></div>`}
@@ -1792,8 +1927,13 @@ function partDetail(pid) {
       <div class="stepper on"><button data-a="extra-" data-v="${pid}" aria-label="Remove one loose">−</button><span class="num">${S.coll.extra[pid] || 0}</span><button data-a="extra+" data-v="${pid}" aria-label="Add one loose">+</button></div></div>
     <div class="row"><button class="btn" data-a="photo" data-v="${pid}">${S.photos[pid] ? 'Replace photo' : 'Add your own photo'}</button>${S.photos[pid] ? `<button class="btn ghost danger" data-a="delphoto" data-v="${pid}">Remove photo</button>` : ''}${p.custom ? `<button class="btn ghost danger" data-a="delpart" data-v="${pid}">Delete custom part</button>` : ''}</div>
     ${STAT_KEYS[p.cat] ? `<div class="pstat"><div class="row" style="justify-content:space-between"><div class="eyebrow">Stats</div><span class="srcchip ${partStats(pid).src}">${partStats(pid).src === 'box' ? 'From the box' : partStats(pid).src === 'yours' ? 'Your numbers' : 'Estimated'}</span></div>${STAT_KEYS[p.cat].map(k => bar(k, partStats(pid).v[k] ?? 0)).join('')}<div class="row" style="justify-content:flex-end"><button class="btn sm ghost" data-a="editstats" data-v="${pid}">Enter box stats</button></div></div>` : ''}
+    ${p.custom ? '' : (() => { const cw = colourways(pid), oc = ownedColourways(pid); if (cw.length < 2 && !Object.keys(oc).some(c => c !== STD)) return '';
+      return `<div class="cwlist"><div class="eyebrow">Colourways</div>${cw.map(x => { const vk = x.label === STD ? pid : pid + '@' + cslug(x.label), mine = !!S.photos[vk];
+        return `<div class="cwrow">${icon(pid, 52, x.label)}<div class="t"><b>${esc(x.label)}</b>${oc[x.label] ? ` <span class="chip on num">You own ${oc[x.label]}</span>` : ''}<small class="muted">${x.sets.slice(0, 4).map(s2 => esc(s2.code + ' ' + s2.name)).join(' · ')}${x.sets.length > 4 ? ` +${x.sets.length - 4} more` : ''}</small></div>
+          <div class="row" style="gap:4px">${x.label === STD ? '' : `<button class="btn sm" data-a="photo" data-v="${vk}">${mine ? 'Replace photo' : 'Add photo'}</button>${mine ? `<button class="btn sm ghost danger" data-a="delphoto" data-v="${vk}" aria-label="Remove photo">${I.trash}</button>` : ''}`}</div></div>`; }).join('')}
+        <div class="muted" style="font-size:.8rem">Colourways come from the Beyblade Wiki. Owning a set that has a special colour shows that colour in your collection.</div></div>`; })()}
     ${dbLink(p)}
-    ${inSets.length ? `<div><div class="eyebrow" style="margin-bottom:6px">Comes in</div><div class="row" style="gap:6px">${inSets.map(s => `<span class="chip">${esc(s.code)} ${esc(s.name)}</span>`).join('')}</div></div>` : ''}`);
+    ${inSets.length ? `<div><div class="eyebrow" style="margin-bottom:6px">Comes in</div><div class="row" style="gap:6px">${inSets.map(s => `<span class="chip">${esc(s.code)} ${esc(s.name)}${colourOf(s.key, pid) !== STD ? ` · <b>${esc(colourOf(s.key, pid))}</b>` : ''}</span>`).join('')}</div></div>` : ''}`);
 }
 function dbLink(p) {
   if (p.custom) return '';
@@ -1880,19 +2020,40 @@ const HUB_BLADES = {DrSw:'Dran Sword',HlSc:'Hells Scythe',WzAr:'Wizard Arrow',Kn
  Gene:'General Grievous',Chew:'Chewbacca',Stor:'Stormtrooper',Luke:'Luke Skywalker',Dart:'Darth Vader',Mand:'The Mandalorian',Moff:'Moff Gideon',Grog:'Grogu',
  Opme:'Optimus Prime',Mega:'Megatron',Opal:'Optimus Primal',Star:'Starscream',Bumb:'Bumblebee',Shoc:'Shockwave',Trex:'T-Rex',Mosa:'Mosasaurus',Spno:'Spinosaurus',Qtzl:'Quetzalcoatlus'};
 function guessAny(fname) {
+  // "HellsHammer (Metal Coat Blue).png" → that part's Metal Coat: Blue colourway photo
+  const bare = fname.replace(/\.[a-z0-9]+$/i, '').replace(/\s*\(\d+\)$/, '').trim();
+  const cm = bare.match(/^(.*?)\s*\(([^()]+)\)$/);
+  if (cm) {
+    const pid = guessAny(cm[1] + '.png');
+    if (pid && !pid.includes('@')) {
+      const want = cslug(cm[2].replace(/;.*$/, '').replace(/\b(ver|version)\b\.?/gi, ''));
+      const cw = colourways(pid).find(x => x.label !== STD && (cslug(x.label).includes(want) || want.includes(cslug(x.label).replace(/^metal-coat-/, ''))));
+      if (cw) return pid + '@' + cslug(cw.label);
+      return pid;
+    }
+  }
+  // wiki/image-site style names: "BladeHellsHammer", "BitKick", "Ratchet1-60", "OverBladeTough", "AssistBladeSlash"
+  const pre = bare.match(/^(OverBlade|AssistBlade|Blade|Bit|Ratchet|MainBlade|MetalBlade)[\s_-]*(.+)$/i);
+  if (pre) {
+    const kind = pre[1].toLowerCase(), rest = pre[2];
+    const cat = kind === 'overblade' ? 'over' : kind === 'assistblade' ? 'assist' : kind === 'bit' ? 'bit' : kind === 'ratchet' ? 'ratchet' : 'blade';
+    if (cat === 'ratchet' && P['ratchet:' + rest.toUpperCase()]) return 'ratchet:' + rest.toUpperCase();
+    const g = guessPart(rest + '.png', cat); if (g) return g;
+  }
+  const om = bare.match(/^over[-_ ]([A-Za-z]+)$/i); if (om) { const o = Object.values(P).find(p => p.cat === 'over' && (p.code.toLowerCase() === om[1].toLowerCase() || norm(p.name).startsWith(norm(om[1])))); if (o) return o.id; }
   const base = fname.replace(/\.[a-z0-9]+$/i, '').replace(/\s*\(\d+\)$/, '').replace(/[-_](v\d+|official|z5m)$/i, '').trim();
   if (HUB_BLADES[base]) { const id = bladeId(HUB_BLADES[base]); if (P[id]) return id; }
   const am = base.match(/^assist-([A-Za-z]+)$/); if (am && P['assist:' + am[1].toUpperCase()]) return 'assist:' + am[1].toUpperCase();
   if (/^(\d|M)-\d\d$/i.test(base) && P['ratchet:' + base.toUpperCase()]) return 'ratchet:' + base.toUpperCase();
   const bit = Object.values(P).find(p => p.cat === 'bit' && p.code === base) || Object.values(P).find(p => p.cat === 'bit' && p.code.toLowerCase() === base.toLowerCase());
   if (bit) return bit.id;
-  for (const cat of ['blade', 'ratchet', 'bit', 'assist']) { const g = guessPart(fname, cat); if (g) return g; }
+  for (const cat of ['blade', 'ratchet', 'bit', 'over', 'assist']) { const g = guessPart(fname, cat); if (g) return g; }
   return '';
 }
 function guessPart(fname, cat) {
   const f = norm(fname.replace(/\.[a-z0-9]+$/i, '').replace(/-v\d+$/i, '').replace(/^chip-/i, ''));
   const parts = Object.values(P).filter(p => p.cat === cat);
-  for (const p of parts) if ([norm(p.name), norm(p.alt), norm(p.code)].includes(f)) return p.id;
+  for (const p of parts) if ([norm(p.name), norm(p.alt), norm(p.code), norm(String(p.name).replace(/\s*\([^)]*\)$/, ''))].includes(f)) return p.id;
   for (const p of parts) if (p.cat === 'blade' && [abbr(p.name), abbr(p.alt)].includes(f)) return p.id;
   for (const p of parts) if (p.cat === 'blade' && (f.includes(norm(p.name)) || (p.alt && f.includes(norm(p.alt))))) return p.id;
   return '';
@@ -1910,7 +2071,7 @@ async function handleBulk(files) {
   openSheet('Import part photos', `<div class="note"><b>${matched} of ${bulk.length}</b> matched to a part automatically.${bulk.length - matched ? ` The ${bulk.length - matched} at the top didn't match: pick a part for any you want, or leave them on \u201cSkip\u201d.` : ''}</div>
     <div class="row" style="justify-content:flex-end"><button class="btn primary" data-a="savebulk">Save photos</button></div>
     <div class="clist">${bulk.map((b, k) => `<div class="citem"><div class="pi" style="--sz:48px"><img src="${b.src}" alt=""></div><div class="t"><small>${esc(b.name)}</small>
-      ${b.pid ? `<b>${esc(pn(b.pid))} <span class="muted" style="font-weight:500;font-size:.8rem">${CAT_LABEL[P[b.pid].cat]}${S.photos[b.pid] ? ' \u00b7 replaces photo' : ''}</span></b>`
+      ${b.pid ? (() => { const [bp, cs] = b.pid.split('@'), cw = cs ? colourways(bp).find(x => cslug(x.label) === cs) : null; return `<b>${esc(pn(bp))}${cw ? ` · ${esc(cw.label)}` : ''} <span class="muted" style="font-weight:500;font-size:.8rem">${CAT_LABEL[P[bp].cat]}${cw ? ' colourway' : ''}${S.photos[b.pid] ? ' \u00b7 replaces photo' : ''}</span></b>`; })()
         : `<select id="bk${k}" data-ch="bulkpick" data-i="${k}" style="width:100%"><option value="">Skip</option>${groups}</select>`}</div>
       ${b.pid ? `<button class="btn sm ghost" data-a="bulkskip" data-i="${k}" aria-label="Skip this photo">${I.x}</button>` : ''}</div>`).join('')}</div>`);
 }
@@ -1918,7 +2079,7 @@ async function handlePhoto(file) {
   try {
     const src = await toThumb(file);
     Store.put('photo_' + slug(photoTarget), {kind: 'photo', pid: photoTarget, src});
-    toast('Photo saved'); partDetail(photoTarget); render();
+    toast('Photo saved'); partDetail(photoTarget.split('@')[0]); render();
   } catch { toast('That image could not be read. Try a JPG or PNG.'); }
 }
 
@@ -2034,7 +2195,90 @@ function matchList(ms) {
     return `<div class="mrow"><div class="minfo"><div class="mtop"><b style="color:var(${m.winner === 0 ? '--p1' : '--muted'})">${esc(n[0])}</b><span class="num mscore" title="${m.sets ? (m.setScores || []).map(s => s.join('–')).join(', ') : ''}">${m.sets ? '<small>Sets </small>' : ''}${m.score[0]}–${m.score[1]}</span><b style="color:var(${m.winner === 1 ? '--p2' : '--muted'})">${esc(n[1])}</b></div>
       <div class="muted msub">${m.sets ? (m.setScores || []).map(s => s.join('–')).join(', ') + ' · ' : ''}${fmtDate(m.date)} · ${fmtTime(m.date)} · ${m.mode}${t ? ' · ' + esc(t.name) : ''}</div></div>
       ${clips ? `<button class="iconbtn sm" data-a="matchclips" data-v="${m.id}" aria-label="Watch ${clips} clips">${I.video}</button>` : ''}
+      ${(m.rounds || []).some(r => r.t !== 'fault' && r.t !== 'minus') ? `<button class="btn sm ghost" data-a="editmatch" data-v="${m.id}">Edit beys</button>` : ''}
       <button class="iconbtn sm del" data-a="delmatch" data-v="${m.id}" aria-label="Delete match">${I.trash}</button></div>`; }).join('')}</div>`;
+}
+
+/* ---- Fixing the beys recorded in a past match ----
+   Each round stores a snapshot of the combo each player used. Swapping one replaces it in the rounds you pick, so
+   combo, part and Insights stats all follow. Optionally the same swap is made in the deck that player used. */
+let EM = null;
+function editMatch(id) {
+  const m = S.matches.find(x => x.id === id); if (!m) return;
+  const any = [0, 1].some(i => emBeys(m, i).length);
+  EM = {id, side: EM?.id === id ? EM.side : 0, from: '', to: '', rounds: null, fixDeck: true, mode: EM?.id === id ? EM.mode : any ? 'swap' : 'rounds', draft: null};
+  paintEditMatch();
+}
+// rounds that had beys in play (not launch errors or −1)
+const emPlayed = m => (m.rounds || []).map((r, k) => ({r, k})).filter(x => x.r.t !== 'fault' && x.r.t !== 'minus');
+// Round-by-round editor: a bey for each round for one player, or fill them all from a deck in order
+function paintRoundEditor(m) {
+  const i = EM.side, names = m.names || m.p.map(pname), rows = emPlayed(m);
+  if (!EM.draft) EM.draft = Object.fromEntries(rows.map(({r, k}) => [k, r.c?.[i]?.id || '']));
+  const known = new Set(S.combos.map(c => c.id));
+  const extra = {}; rows.forEach(({r}) => { const c = r.c?.[i]; if (c && !known.has(c.id)) extra[c.id] = c.label; });
+  const labels = {spin: 'Spin', burst: 'Burst', over: 'Over', xtreme: 'Xtreme', penalty: 'Penalty'};
+  const mine = S.decks.filter(d => d.owner === m.p[i]), others = S.decks.filter(d => d.owner !== m.p[i]);
+  let n = 0;
+  return `<div class="card" style="display:flex;flex-direction:column;gap:8px;padding:12px"><b>Fill from a deck</b>
+      <div class="muted" style="font-size:.84rem">Pick the deck ${esc(names[i])} actually used and the bey that went first. Rounds are filled in order (1, 2, 3, then repeat). Penalty points use the bey being launched at the time. You can still change any round below.</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><select data-ch="em-fill-deck" style="flex:1;min-width:150px"><option value="">Choose a deck…</option>${mine.length ? `<optgroup label="${esc(names[i])}'s decks">${mine.map(d => `<option value="${d.id}"${EM.fillDeck === d.id ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</optgroup>` : ''}${others.length ? `<optgroup label="Other decks">${others.map(d => `<option value="${d.id}"${EM.fillDeck === d.id ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</optgroup>` : ''}</select>
+      ${EM.fillDeck && deck(EM.fillDeck) ? `<select data-ch="em-fill-first">${deck(EM.fillDeck).combos.map((cid, k) => `<option value="${k}"${(EM.fillFirst || 0) === k ? ' selected' : ''}>First: ${esc(combo(cid) ? comboLabel(combo(cid)) : 'deleted combo')}</option>`).join('')}</select><button class="btn sm primary" data-a="em-fill">Fill rounds</button>` : ''}</div></div>
+    <div class="emrows">${rows.map(({r, k}) => { if (r.t !== 'penalty') n++; const cur = EM.draft[k] || '';
+      return `<div class="emrow"><span class="num">${r.t === 'penalty' ? 'P' : 'R' + n}</span><span class="muted">${labels[r.t] || r.t}${r.s === i ? ' · won' : ''}</span>
+        <select data-ch="em-row" data-v="${k}"><option value="">Not recorded</option>${S.combos.map(c => `<option value="${c.id}"${cur === c.id ? ' selected' : ''}>${esc(comboLabel(c))}</option>`).join('')}${Object.entries(extra).map(([id, l]) => `<option value="${esc(id)}"${cur === id ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`; }).join('')}</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="em-save-rounds">Save rounds</button></div>`;
+}
+function fillFromDeck(m) {
+  const d = deck(EM.fillDeck); if (!d) return;
+  // launch-error penalties happen while the next bey is being launched, so they get that bey (same as the scorer)
+  let pos = EM.fillFirst || 0;
+  for (const {r, k} of emPlayed(m)) { EM.draft[k] = d.combos[pos % 3]; if (r.t !== 'penalty') pos++; }
+}
+function saveRounds() {
+  const m = S.matches.find(x => x.id === EM.id); if (!m) return;
+  const i = EM.side, old = {}; emPlayed(m).forEach(({r}) => { const c = r.c?.[i]; if (c) old[c.id] = c; });
+  const rounds = m.rounds.map((r, k) => {
+    if (!(k in EM.draft)) return r;
+    const id = EM.draft[k], c = id ? (combo(id) ? snapCombo(combo(id)) : old[id] || null) : null;
+    const cs = [...(r.c || [null, null])]; cs[i] = c; return {...r, c: cs};
+  });
+  const deckIds = [...(m.deck || ['', ''])]; if (EM.fillDeck && deck(EM.fillDeck)) deckIds[i] = EM.fillDeck;
+  Store.put('match_' + m.id, {...m, rounds, deck: deckIds, edited: Date.now()});
+  if (M && M.id === m.id) { M.rounds = rounds; persistLive(); }
+  toast('Rounds saved'); EM = {...EM, draft: null}; paintEditMatch(); render();
+}
+function emBeys(m, i) { const o = {}; (m.rounds || []).forEach((r, k) => { const c = r.c?.[i]; if (!c) return; const x = o[c.id] = o[c.id] || {id: c.id, label: c.label, rounds: []}; x.rounds.push(k); }); return Object.values(o); }
+function paintEditMatch() {
+  const m = S.matches.find(x => x.id === EM.id); if (!m) return closeSheet();
+  const names = m.names || m.p.map(pname), i = EM.side, beys = emBeys(m, i);
+  if (EM.from && !beys.find(b => b.id === EM.from)) EM.from = '';
+  if (!EM.from && beys.length) EM.from = beys[0].id;
+  const from = beys.find(b => b.id === EM.from);
+  if (EM.rounds === null && from) EM.rounds = [...from.rounds];
+  const d = m.deck?.[i] ? deck(m.deck[i]) : null;
+  const labels = {spin: 'Spin', burst: 'Burst', over: 'Over', xtreme: 'Xtreme', penalty: 'Penalty'};
+  openSheet('Edit beys used', `<div style="display:flex;flex-direction:column;gap:12px">
+    <div class="muted">${esc(names[0])} ${m.score[0]}–${m.score[1]} ${esc(names[1])} · ${fmtDate(m.date)}. Fix the beys recorded for this match. Stats update straight away.</div>
+    <div class="seg" role="group">${[0, 1].map(k => `<button data-a="em-side" data-i="${k}" aria-pressed="${i === k}">${esc(names[k])}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="How to edit"><button data-a="em-mode" data-v="swap" aria-pressed="${EM.mode === 'swap'}">Swap a bey</button><button data-a="em-mode" data-v="rounds" aria-pressed="${EM.mode === 'rounds'}">Round by round / whole deck</button></div>
+    ${EM.mode === 'rounds' ? paintRoundEditor(m) : beys.length ? `<label class="f">Bey that was recorded<select data-ch="em-from">${beys.map(b => `<option value="${esc(b.id)}"${b.id === EM.from ? ' selected' : ''}>${esc(b.label)} · ${b.rounds.length} round${b.rounds.length > 1 ? 's' : ''}</option>`).join('')}</select></label>
+    <label class="f">What was actually used<select data-ch="em-to"><option value="">Choose a combo…</option>${S.combos.filter(c => c.id !== EM.from).map(c => `<option value="${c.id}"${c.id === EM.to ? ' selected' : ''}>${esc(comboLabel(c))}</option>`).join('')}<option value="__none"${EM.to === '__none' ? ' selected' : ''}>Not recorded (remove it)</option></select></label>
+    <div><div class="eyebrow" style="margin-bottom:6px">In which rounds</div><div class="row" style="gap:6px;flex-wrap:wrap">${from.rounds.map(k => { const r = m.rounds[k]; return `<label class="chip emround${EM.rounds.includes(k) ? ' on' : ''}"><input type="checkbox" data-ch="em-round" data-v="${k}"${EM.rounds.includes(k) ? ' checked' : ''}> R${m.rounds.slice(0, k + 1).filter(x => x.c).length} · ${labels[r.t] || r.t}${r.s === i ? ' won' : ''}</label>`; }).join('')}</div></div>
+    ${d && d.combos.includes(EM.from) && EM.to && EM.to !== '__none' && !d.combos.includes(EM.to) ? `<label class="row" style="gap:8px"><input type="checkbox" data-ch="em-deck"${EM.fixDeck ? ' checked' : ''}> Also swap it in the deck “${esc(d.name)}”</label>` : ''}
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="em-save"${EM.to && EM.rounds.length ? '' : ' disabled'}>Save change</button></div>`
+    : `<div class="muted">No beys were recorded for ${esc(names[i])} in this match. Use <b>Round by round / whole deck</b> to add them.</div>`}</div>`);
+}
+function saveEditMatch() {
+  const m = S.matches.find(x => x.id === EM.id); if (!m) return;
+  const i = EM.side, to = EM.to === '__none' ? null : snapCombo(combo(EM.to));
+  const rounds = m.rounds.map((r, k) => EM.rounds.includes(k) && r.c?.[i]?.id === EM.from ? {...r, c: r.c.map((c, j) => j === i ? to : c)} : r);
+  Store.put('match_' + m.id, {...m, rounds, edited: Date.now()});
+  if (M && M.id === m.id) { M.rounds = rounds; persistLive(); }
+  const d = m.deck?.[i] ? deck(m.deck[i]) : null;
+  if (to && EM.fixDeck && d && d.combos.includes(EM.from) && !d.combos.includes(EM.to)) Store.put('deck_' + d.id, {...d, combos: d.combos.map(c => c === EM.from ? EM.to : c)});
+  toast(`Updated ${EM.rounds.length} round${EM.rounds.length > 1 ? 's' : ''}`);
+  EM = {...EM, from: '', to: '', rounds: null}; paintEditMatch(); render();
 }
 
 /* ================= TOURNAMENTS ================= */
@@ -2305,7 +2549,7 @@ function vLiveTourney() {
    ${playersCard}`;
 }
 function ltNewSheet() {
-  if (!Store.user) return openSheet('Live tournament', `<div class="muted">Sign in with Discord to run or join a live tournament.</div><div class="row" style="margin-top:10px"><button class="btn discord" data-a="signin">Sign in with Discord</button></div>`);
+  if (!Store.user) return openSheet('Live tournament', `<div class="muted">Sign in with Discord or a Blader code to run or join a live tournament.</div><div class="row" style="margin-top:10px"><button class="btn discord" data-a="signin">Sign in</button></div>`);
   openSheet('Start a live tournament', `<div style="display:flex;flex-direction:column;gap:10px"><div class="muted">Players join on their own phones with a code. Rounds are paired automatically as results come in, and everyone sees the standings and bracket update.</div>
     <label class="f">Name<input type="text" id="ltname" placeholder="e.g. Saturday Locals #5"></label>
     <label class="f">Format<select id="tfmt" data-ch="tfmt"><option value="swiss">Swiss</option><option value="swisscut">Swiss + top cut</option><option value="elim">Single elimination</option></select></label>
@@ -2490,10 +2734,16 @@ function vPrefs() {
      ${s.beyOrder !== 'pick' ? `<div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Hide orders (pass the phone)</b><div class="muted" style="font-size:.86rem">Each player sets their order privately, and the other only sees each bey when it's up. Turn off if you're scoring a match for other people.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="tog" data-v="hideOrders"${s.hideOrders !== false ? ' checked' : ''}> On</label></div>` : ''}
      <div class="row" style="justify-content:space-between"><div style="flex:1;min-width:200px"><b>Allow single combos</b><div class="muted" style="font-size:.86rem">Adds "Single combo" to the deck list, for playing one bey instead of a deck.</div></div><label class="row" style="gap:6px"><input type="checkbox" data-ch="tog" data-v="allowCombo"${s.allowCombo ? ' checked' : ''}> On</label></div>
      <div class="note">Changes apply to the next match you start.</div></div>
+   <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3>Part photos for everyone</h3>
+     <div class="muted" style="font-size:.86rem">Photos you add to parts are saved in your account only. To show them to everyone who uses this app, export them, then upload the file to your GitHub repo next to <code>index.html</code>. People who add their own photo for a part still see theirs.</div>
+     <div class="row" style="justify-content:space-between"><div><b>${Object.keys(S.photos).filter(pid => P[pid.split('@')[0]] && !P[pid.split('@')[0]].custom).length}</b> of your photos can be shared · <b>${Object.keys(APP_PHOTOS).length}</b> published in the app now</div>
+       <button class="btn" data-a="exportphotos"${Object.keys(S.photos).filter(pid => P[pid.split('@')[0]] && !P[pid.split('@')[0]].custom).length ? '' : ' disabled'}>${I.save}Export photos for the app</button></div>
+     <div class="muted" style="font-size:.8rem">Only publish photos you took yourself or have permission to share.</div></div>
+   ${Store.user ? vFamily() : ''}
    <div class="card" style="display:flex;flex-direction:column;gap:12px"><h3>Account &amp; sync</h3>
-     ${Store.user ? `<div class="row" style="justify-content:space-between"><div class="row">${Store.profile.avatar ? `<img src="${esc(Store.profile.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%">` : ''}<div><b>${esc(Store.profile.name)}</b><div class="muted" style="font-size:.86rem">Signed in with Discord. Everything except video files syncs between your devices.</div></div></div><button class="btn" data-a="signout">Sign out</button></div>`
-       : Store.configured ? `<div class="muted">Sign in with Discord on your phone and desktop to keep players, combos, decks, collection, matches and tournaments in sync. Anything you've made on this device is added to your account the first time you sign in.</div><div class="row"><button class="btn discord" data-a="signin">Sign in with Discord</button></div>`
-       : `<div class="muted">Discord sign-in only works on the hosted copy of the app (Netlify), so here everything is saved on this device only.</div>`}
+     ${Store.user ? `<div class="row" style="justify-content:space-between"><div class="row">${Store.profile.avatar ? `<img src="${esc(Store.profile.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%">` : `<span class="ltav" style="width:40px;height:40px">${esc((Store.profile.name || '?')[0])}</span>`}<div><b>${esc(Store.profile.name)}</b><div class="muted" style="font-size:.86rem">${Store.user.blader ? 'Signed in with a Blader code.' : 'Signed in with Discord.'} Everything except video files syncs between your devices.</div></div></div><div class="row" style="gap:6px">${Store.user.blader ? '<button class="btn" data-a="bl-mycode">Show my code</button>' : ''}<button class="btn" data-a="signout">Sign out</button></div></div>`
+       : Store.configured ? `<div class="muted">Sign in to keep players, combos, decks, collection, matches and tournaments in sync between devices, and to play live matches and tournaments. Use Discord, or a Blader code (just a nickname, no email). Anything you've made on this device is added to your account the first time you sign in.</div><div class="row"><button class="btn discord" data-a="signin-discord">Sign in with Discord</button><button class="btn" data-a="signin">Use a Blader code</button></div>`
+       : `<div class="muted">Signing in only works on the hosted copy of the app (Netlify), so here everything is saved on this device only.</div>`}
      <div class="row"><button class="btn" data-a="exportdata">${I.save}Export backup</button><button class="btn" data-a="importdata">Import backup</button></div>
      <div class="muted" style="font-size:.84rem">App version ${APP_VERSION}. A backup is a JSON file of all your data. Importing adds to what's here; items with the same ID are replaced. Use it to bring data over from the earlier version of this app.</div></div>
    <div class="card" style="display:flex;flex-direction:column;gap:14px"><h3>Player colours</h3>
@@ -2608,7 +2858,7 @@ document.addEventListener('click', async e => {
     case 'bulkphotos': $('#bulkIn').value = ''; $('#bulkIn').click(); break;
     case 'bulkskip': if (bulk[i]) { bulk[i].pid = ''; el.closest('.citem').style.opacity = .35; el.disabled = true; } break;
     case 'savebulk': { let n = 0; bulk.forEach(b => { if (b.pid) { Store.put('photo_' + slug(b.pid), {kind: 'photo', pid: b.pid, src: b.src}); n++; } }); bulk = []; closeSheet(); render(); toast(`${n} photo${n === 1 ? '' : 's'} saved`); break; }
-    case 'delphoto': Store.del('photo_' + slug(v)); partDetail(v); render(); break;
+    case 'delphoto': Store.del('photo_' + slug(v)); partDetail(v.split('@')[0]); render(); break;
     case 'addpart': openSheet('Custom part', `<label class="f">Part type<select id="cpcat" data-ch="cpcat">${Object.entries(CAT_LABEL).map(([k, l]) => `<option value="${k}"${k === partCat ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <div id="cpmore" style="display:flex;flex-direction:column;gap:14px">${cpFields(partCat)}</div>
         <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="savepart">Add part</button></div>`); break;
@@ -2696,6 +2946,12 @@ document.addEventListener('click', async e => {
         <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="lt-report-ok" data-v="${pr.id}">Save result</button></div></div>`); break; }
     case 'lt-report-ok': { const sa = +$('#rsa').value || 0, sb = +$('#rsb').value || 0; if (sa === sb) return toast('There has to be a winner'); closeSheet(); LT.act('report', {pair: v, sa, sb}); break; }
     case 'lt-back': $('#layer').innerHTML = ''; if (Live.view?.done) Live.leave(); tSel = 'live'; location.hash = 'tournaments'; break;
+    case 'editmatch': editMatch(v); break;
+    case 'em-side': EM.side = i; EM.from = ''; EM.to = ''; EM.rounds = null; EM.draft = null; EM.fillDeck = ''; EM.fillFirst = 0; paintEditMatch(); break;
+    case 'em-mode': EM.mode = v; EM.draft = null; paintEditMatch(); break;
+    case 'em-fill': { const m = S.matches.find(x => x.id === EM.id); fillFromDeck(m); paintEditMatch(); toast('Filled. Check the rounds, then Save rounds.'); break; }
+    case 'em-save-rounds': saveRounds(); break;
+    case 'em-save': saveEditMatch(); break;
     case 'tback': $('#layer').innerHTML = ''; tSel = M?.tid || ''; location.hash = 'tournaments'; break;
     case 'opentourney': tSel = v; render(); break;
     case 'deltourney': confirmSheet('Delete tournament?', 'Its matches stay in your competitive stats.', 'Delete', () => { S.matches.filter(m => m.tid === v).forEach(m => Store.put('match_' + m.id, {...m, tid: ''})); Store.del('tourney_' + v); tSel = ''; render(); }); break;
@@ -2727,10 +2983,30 @@ document.addEventListener('click', async e => {
     case 'frame': { const pv = $('#pv'); if (!pv) break; pv.pause(); const fps = +($('#clipfps')?.value || 30); pv.currentTime = Math.max(0, pv.currentTime + (+v) / fps); break; }
     // prefs
     case 'pref+': case 'pref-': { const n = S.settings[v] + (a === 'pref+' ? 1 : -1); if (n < (a === 'pref-' ? i : -Infinity) || n > (a === 'pref+' ? i : Infinity)) return; saveSettings({[v]: n}); if (M && !M.rounds.length) { M.ptw = S.settings.pointsToWin; M.fl = S.settings.faultLimit; M.sets = S.settings.setsOn ? S.settings.setsToWin : 1; persistLive(); } render(); break; }
+    case 'exportphotos': {
+      // your photos of official parts (custom parts only exist in your account), merged over what's already published
+      const shareable = pid => { const b2 = pid.split('@')[0]; return P[b2] && !P[b2].custom; };
+      const mine = Object.fromEntries(Object.entries(S.photos).filter(([pid]) => shareable(pid)));
+      const photos = {...APP_PHOTOS, ...mine};
+      const blob = new Blob([JSON.stringify({v: 1, exported: new Date().toISOString(), count: Object.keys(photos).length, photos})], {type: 'application/json'});
+      const r = await shareOrDownload(blob, 'part-photos.json', 'Beyblade X part photos');
+      if (r !== 'cancelled') toast(`Exported ${Object.keys(photos).length} photos (${fmtBytes(blob.size)}). Upload part-photos.json to GitHub next to index.html.`);
+      break; }
     case 'exportdata': { const r = await shareOrDownload(new Blob([JSON.stringify(Store.docs, null, 1)], {type: 'application/json'}), `beyx-backup-${new Date().toISOString().slice(0, 10)}.json`, 'Beyblade X backup'); if (r !== 'cancelled') toast('Backup saved'); break; }
     case 'importdata': $('#backupIn').value = ''; $('#backupIn').click(); break;
     case 'signin': Store.signIn(); break;
-    case 'signout': confirmSheet('Sign out?', 'Your data stays in your account. This device will be cleared until you sign in again.', 'Sign out', () => Store.signOut()); break;
+    case 'signin-discord': Store.discord(); break;
+    case 'bl-login': Blader.login($('#blcode')?.value || ''); break;
+    case 'bl-create': { const n2 = ($('#blname')?.value || '').trim(); if (!n2) return toast('Pick a nickname first'); Blader.create(n2); break; }
+    case 'bl-mycode': Blader.myCode(); break;
+    case 'bl-copy': navigator.clipboard?.writeText(v).then(() => toast('Code copied')).catch(() => toast(v)); break;
+    case 'fam-add': { const n2 = ($('#famname')?.value || '').trim(); if (!n2) return toast('Type a nickname'); const r = await Blader.famAct('family-add', {name: n2}); if (r) codeSheet(r.name, r.code, false); break; }
+    case 'fam-link': { const r = await Blader.famAct('family-link', {code: $('#famlink')?.value || ''}); if (r) toast(`${r.name} is in your family now`); break; }
+    case 'fam-show': { const f = Blader.family.find(x => x.uid === v); if (f) codeSheet(f.name, f.code, false); break; }
+    case 'fam-reset': { const f = Blader.family.find(x => x.uid === v); confirmSheet(`New code for ${f.name}?`, 'The old code stops working straight away. Their data stays. They\'ll need the new code to sign in again.', 'Make new code', async () => { const r = await Blader.famAct('family-reset', {uid: v}); if (r) codeSheet(r.name, r.code, false); }); break; }
+    case 'fam-remove': { const f = Blader.family.find(x => x.uid === v); confirmSheet(`Remove ${f.name} from your family?`, 'Their account and data stay, but you won\'t be able to see or reset their code any more.', 'Remove', () => Blader.famAct('family-remove', {uid: v})); break; }
+    case 'signout': { const bc = Store.user?.blader ? LS.get('bxt-blader-code', '') : '';
+      confirmSheet('Sign out?', Store.user?.blader ? `Your data stays in your account. You'll need your Blader code to sign back in${bc ? `: ${bc}` : ''}. Make sure it's written down.` : 'Your data stays in your account. This device will be cleared until you sign in again.', 'Sign out', () => { Blader.family = null; Store.signOut(); }); break; }
     case 'cam-rec': Cam.recording ? Cam.stop() : Cam.start(); break;
     case 'cam-flip': Cam.flip(); break;
     case 'cam-close': Cam.close(); break;
@@ -2762,6 +3038,13 @@ document.addEventListener('change', e => {
   if (ch === 'ownedonly') { ownedOnly = el.checked; render(); }
   if (ch === 'insplayer') { insPlayer = el.value; insShowAll = false; render(); }
   if (ch === 'insstadium') { insStadium = el.value; render(); }
+  if (ch === 'em-from') { EM.from = el.value; EM.rounds = null; paintEditMatch(); }
+  if (ch === 'em-to') { EM.to = el.value; paintEditMatch(); }
+  if (ch === 'em-round') { const k = +el.dataset.v; EM.rounds = el.checked ? [...new Set([...EM.rounds, k])] : EM.rounds.filter(x => x !== k); paintEditMatch(); }
+  if (ch === 'em-deck') EM.fixDeck = el.checked;
+  if (ch === 'em-row') EM.draft[el.dataset.v] = el.value;
+  if (ch === 'em-fill-deck') { EM.fillDeck = el.value; EM.fillFirst = 0; paintEditMatch(); }
+  if (ch === 'em-fill-first') EM.fillFirst = +el.value;
   if (ch === 'sound') saveSettings({sound: el.checked});
   if (ch === 'autorec') saveSettings({recOn321: el.checked});
   if (ch === 'fixedr') { const f = new Set(S.settings.fixedRatchet || []); el.checked ? f.add(el.dataset.v) : f.delete(el.dataset.v); saveSettings({fixedRatchet: [...f]}); render(); }

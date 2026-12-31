@@ -92,7 +92,7 @@ export const isLatest = (t, pr) => pr.stage === latestStage(t) && pr.round === l
 export function view(t, uid) {
   const me = t.players.find((p) => p.uid && p.uid === uid)?.id || "";
   return {
-    code: t.code, v: t.v, name: t.name, format: t.format, nSwiss: t.nSwiss, cut: t.cut, ptw: t.ptw, om: t.om, status: t.status, created: t.created,
+    code: t.code, v: t.v, name: t.name, format: t.format, nSwiss: t.nSwiss, cut: t.cut, ptw: t.ptw, om: t.om, stadium: t.stadium || "", status: t.status, created: t.created,
     organizer: { name: t.organizer.name }, isOrg: t.organizer.uid === uid, me,
     players: t.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar || "", uid: p.uid || "", guest: !p.uid })),
     dropped: t.dropped, pairs: t.pairs, table: t.status === "open" || t.format === "elim" ? [] : swissTable(t), state: state(t),

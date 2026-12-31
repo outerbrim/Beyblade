@@ -89,6 +89,7 @@ export function apply(m, side, b) {
       m.rounds.push({ s, t: "minus", pts: -1, at: Date.now() }); break;
     }
     case "undo": { if (!m.rounds.length) throw "Nothing to undo"; m.rounds.pop(); checkWin(m); break; }
+    case "stadium": { if (m.rounds.length && !m.done) throw "Change the stadium before scoring starts"; m.set.stadium = String(b.stadium || "").slice(0, 40); break; }
     case "rematch": { m.rounds = []; m.done = false; m.winner = -1; m.game = (m.game || 1) + 1; m.lu.forEach((x) => { x.orders = []; x.pick = ""; }); break; }
     default: throw "Unknown action";
   }

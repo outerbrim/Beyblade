@@ -38,7 +38,7 @@ export default async (req) => {
     const s = b.set || {};
     const m = { code: "", v: 1, game: 1, created: Date.now(), host: who, guest: null, rounds: [], done: false, winner: -1, lu: [emptyLU(), emptyLU()],
       set: { ptw: Math.min(12, Math.max(1, +s.ptw || 4)), fl: Math.min(5, Math.max(1, +s.fl || 2)), sets: Math.min(5, Math.max(1, +s.sets || 1)),
-             mode: s.mode === "competitive" ? "competitive" : "casual", om: ["cycle", "fixed", "pick"].includes(s.om) ? s.om : "cycle" } };
+             mode: s.mode === "competitive" ? "competitive" : "casual", om: ["cycle", "fixed", "pick"].includes(s.om) ? s.om : "cycle", stadium: String(s.stadium || "").slice(0, 40) } };
     for (let k = 0; k < 8; k++) {
       m.code = newCode();
       const w = await store.setJSON("m/" + m.code, m, { onlyIfNew: true });
@@ -64,7 +64,7 @@ export default async (req) => {
     }
     const m = { code: "", v: 1, game: 1, created: Date.now(), host: { uid: pa.uid, name: pa.name, avatar: pa.avatar || "" }, guest: { uid: pb.uid, name: pb.name, avatar: pb.avatar || "" },
       rounds: [], done: false, winner: -1, lu: [emptyLU(), emptyLU()], tp: { code: tcode, pair: pr.id, name: t.name },
-      set: { ptw: t.ptw, fl: 2, sets: 1, mode: "competitive", om: t.om } };
+      set: { ptw: t.ptw, fl: 2, sets: 1, mode: "competitive", om: t.om, stadium: t.stadium || "" } };
     for (let k = 0; k < 8 && !m.code; k++) { const c = newCode(); const w = await store.setJSON("m/" + c, { ...m, code: c }, { onlyIfNew: true }); if (w?.modified !== false) m.code = c; }
     if (!m.code) return err("Couldn't start the match, try again", 500);
     // remember the match on the pairing so the other player lands in the same one

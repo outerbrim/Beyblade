@@ -657,3 +657,28 @@ tr.dropped td{color:var(--muted)}
 .stsheet .citem{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .stsheet .citem .t{display:flex;flex-direction:column;gap:2px}
 tr.sel td{background:var(--accent-soft)}
+
+/* ===== colourways ===== */
+.pi{position:relative}
+.pidot{position:absolute;right:3px;bottom:3px;width:10px;height:10px;border-radius:50%;border:2px solid var(--surface)}
+.cways{display:flex;align-items:center;gap:3px;justify-content:center;flex-wrap:wrap}
+.cways i{width:9px;height:9px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.cways small{font-size:.68rem;color:var(--muted);margin-left:2px}
+.cwlist{display:flex;flex-direction:column;gap:8px}
+.cwrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.cwrow .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cwrow .t small{font-size:.76rem;line-height:1.3}
+
+.emround{cursor:pointer;gap:4px}.emround input{margin:0}.emround.on{border-color:var(--accent);color:var(--accent)}
+
+/* ===== blader codes & family ===== */
+.blcode{font-family:var(--display);font-size:2.2rem;font-weight:700;letter-spacing:.12em}
+.qr{border-radius:12px;border:1px solid var(--line);max-width:100%;height:auto}
+.famlist{display:flex;flex-direction:column;gap:6px}
+.famrow{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.famrow .t{flex:1;min-width:120px;display:flex;flex-direction:column}
+.famrow .ltav{width:32px;height:32px}
+
+.emrows{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+.emrow{display:grid;grid-template-columns:2.4em 6.5em 1fr;align-items:center;gap:8px}
+.emrow select{min-width:0;width:100%}

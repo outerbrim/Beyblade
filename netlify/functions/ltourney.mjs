@@ -34,7 +34,7 @@ export default async (req) => {
     const format = ["swiss", "elim", "swisscut"].includes(b.format) ? b.format : "swiss";
     const t = { code: "", v: 1, created: Date.now(), organizer: { uid: me.uid, name: who.name }, name: clean(b.name, 60) || "Live tournament", format,
       nSwiss: Math.min(12, Math.max(0, +b.nSwiss || 0)), cut: [2, 4, 8, 16].includes(+b.cut) ? +b.cut : 4, ptw: Math.min(12, Math.max(1, +b.ptw || 4)),
-      om: ["cycle", "fixed", "pick"].includes(b.om) ? b.om : "cycle", status: "open", players: b.play === false ? [] : [who], dropped: [], pairs: [], auto: true };
+      om: ["cycle", "fixed", "pick"].includes(b.om) ? b.om : "cycle", stadium: clean(b.stadium, 40), status: "open", players: b.play === false ? [] : [who], dropped: [], pairs: [], auto: true };
     for (let k = 0; k < 8; k++) {
       t.code = newCode();
       const w = await store.setJSON("t/" + t.code, t, { onlyIfNew: true });

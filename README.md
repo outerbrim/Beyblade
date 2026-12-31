@@ -36,6 +36,7 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
   - Loose and custom parts.
   - Your own part photos, with bulk import and automatic white-background removal.
   - A Hasbro / Takara Tomy / Both filter, so you only see the products you buy. Anything you own always shows.
+  - **Colourways:** 268 special colours across 132 sets come from the Beyblade Wiki part pages. Examples are Kick in pink from the Brace Triceratops & Dagger Dran dual pack, and Hammer Incendio in Metal Coat: Blue from the X-treme Expansion Pack. Owning a set shows that colour in your collection: the icon is tinted, with colour dots when you own several. A part's page lists every colourway, which sets it comes in, and how many you own, with a separate photo for each colourway.
   - Attack/Defence/Stamina/Balance tags.
 - **Insights**
   - Casual and competitive kept separate.
@@ -51,6 +52,7 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
   - **Start** pairs round 1. When a round's last result comes in, the next round is paired automatically: Swiss rounds, then the top cut, then each bracket round. Everyone sees the pairings, standings and bracket update, and each player gets a notice when their next match is up.
   - Two signed-in players tap **Play live** and get a live match with secret orders, and its result goes straight back to the tournament. For guests, the organiser can **Score here** on their phone, or anyone in the match can **Report result**.
   - The organiser can drop players, undo a pairing, clear a result, and end the tournament. Anyone with the code can watch.
+- **Fixing a match:** every scored match has **Edit beys** (in Insights → Matches, a player's match history, and tournaments). **Swap a bey** replaces a wrongly recorded bey in the rounds you pick, and can fix the same mistake in the deck. **Round by round / whole deck** lets you set the bey for each round, or fill the whole match from the deck that was actually used, including matches where no beys were recorded. Insights and combo and part stats update straight away.
 - **Players:** profiles with records, favourite combos and match history.
 - **Clips**
   - Storage meter, favourites and delete.
@@ -110,6 +112,16 @@ Reload the app and **Sign in with Discord** appears in Setup and the sidebar. Si
 
 > Never put the Discord **Client Secret** or the **SESSION_SECRET** in this repo. They only go into Netlify's environment variables.
 
+### c. Blader codes (no Discord needed)
+
+For players without Discord, like kids, there's no extra setup: Blader code accounts use the same Netlify keys.
+
+- **Making one yourself:** tap **Sign in → Create a Blader code** and pick a nickname. The app shows an 8-character code, like `BX7K-Q2MD`, and a QR code. That code is the login, so write it down or take a photo of it.
+- **Signing in on another device:** scan the QR with the camera (it opens the app signed in), or tap **Sign in** and type the code.
+- **A grown-up's Family page:** signed-in players have **Settings → Family**. **Add a blader** makes a code for someone, and **Add to family** links a code they made themselves. From there you can always **Show code** if they lose it, or make a **New code** (the old one stops working; their data stays).
+- **What they can do:** Blader code players sync between devices and join live matches and live tournaments like everyone else, under their nickname.
+- **Privacy:** only the nickname is stored. No email, real name or age.
+
 ## 4. Bring over your data
 
 **From the Supabase version:** browsers keep each site's data separately, so the new Netlify address starts empty. Your data is still saved in the browser at the old address, and a backup file moves it across:
@@ -127,6 +139,33 @@ Open your Pages address and add it to your home screen. It then opens full-scree
 
 - **iPhone (Safari):** Share → Add to Home Screen.
 - **Android (Chrome):** ⋮ → Add to Home screen / Install app.
+
+## Part photos
+
+### 1. Add photos to your account
+- **One at a time:** tap a part in Collection → Parts, then **Add your own photo**. For a special colour, use **Add photo** next to that colourway in the part's **Colourways** list.
+- **Lots at once:** Collection → Parts → **Import photos**, and pick many images. File names are matched to parts automatically, including:
+  - Part names in either naming: `Hells Hammer.png`, `HammerIncendio.png`
+  - Image-site style names: `BladeHellsHammer.png`, `BitKick.png`, `Ratchet1-60.png`, `OverBladeTough.png`, `AssistBladeSlash.png`
+  - A colourway in brackets: `HellsHammer (Metal Coat Blue).png`, `BitKick (Pink).png`
+  - Ratchet and bit codes: `3-60.png`, `LF.png`
+
+  Anything that doesn't match is listed so you can pick the part yourself.
+- White backgrounds are removed automatically, or later with **Remove white backgrounds**.
+
+### Photos already in the app
+`part-photos.json` ships with 230 photos taken from the owner's backup of 31 Dec 2026 (118 blades, 55 bits, 38 ratchets and 19 assist blades), so everyone sees them straight away. Parts without one yet show the drawn icon: mainly the newest CX blades, the over blades, the Hasbro-only blades and the Metal Orb bit. To add more, follow the two steps here. The export keeps everything already published and adds your new photos.
+
+### 2. Publish them for everyone (do this last)
+Once your photos are in, publish them in one go:
+
+1. Open **Settings → Part photos for everyone** and tap **Export photos for the app**. This downloads `part-photos.json` with your photos of official parts, including colourway photos, merged with anything already published. Custom parts only exist in your account, so they're left out.
+2. Upload `part-photos.json` to the root of your GitHub repo, next to `index.html`. Netlify redeploys automatically.
+3. Check **Settings → Part photos for everyone**. "Published in the app now" should show the new number. Close and reopen the app if it doesn't.
+
+Everyone then sees those photos instead of the drawn icons. Anyone who adds their own photo for a part still sees theirs. To add more later, repeat these steps.
+
+Only publish photos you took yourself or have permission to share. Photos saved from other websites (BeyBXDB, Beyblade Hub, the Beyblade Wiki) are usually owned by Takara Tomy, Hasbro or the photographer.
 
 ## Clips and storage
 
@@ -156,8 +195,10 @@ beyx-tracker/
 ├── styles.css            design tokens (light + dark), layout, components
 ├── app.js                the app: parts database, scorer, camera, sync, views
 ├── config.js             turn cloud sync on or off
+├── part-photos.json      (optional) part photos everyone sees, exported from Settings
 ├── manifest.webmanifest  home-screen install
 ├── icons/                app icons
+├── lib/qrcode.min.js     QR codes for Blader codes (qrcode-generator, MIT licence)
 ├── netlify.toml          Netlify settings (publish folder, functions folder)
 ├── package.json          the one dependency the functions use (@netlify/blobs)
 └── netlify/
@@ -167,7 +208,8 @@ beyx-tracker/
         ├── discord-callback.mjs    /api/discord-callback: Discord sends you back here
         ├── sync.mjs                /api/sync: saves and loads your items
         ├── live.mjs                /api/live: live matches between two phones (rules in lib/match.mjs)
-        └── ltourney.mjs            /api/ltourney: live tournaments (rules in lib/tourney.mjs)
+        ├── ltourney.mjs            /api/ltourney: live tournaments (rules in lib/tourney.mjs)
+        └── blader.mjs              /api/blader: Blader code accounts and Family
 ```
 
 ### Updating the parts database
