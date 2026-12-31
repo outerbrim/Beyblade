@@ -36,7 +36,17 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
 - **Insights**
   - Casual and competitive kept separate.
   - Finish-type breakdown, player table, combo round win rates, and best blades, ratchets and bits.
-- **Tournaments:** collect competitive matches into events with standings.
+- **Tournaments**
+  - Formats: **Swiss**, **single elimination** and **Swiss + top cut** (top 2, 4, 8 or 16). You can also just collect tagged competitive matches.
+  - **Swiss pairing:** players on the same record are paired with no rematches, and byes go to the lowest-ranked player who hasn't had one. Leave the round count on auto to get the usual number for your player count.
+  - **Standings:** wins, then opponents' wins (Buchholz), then points difference. Players can be dropped between rounds.
+  - **Brackets:** standard seeding (1 v lowest), with byes for the top seeds.
+  - **Results:** tap **Play** on a pairing to open the scorer with both players filled in. The result goes back to the tournament, and a player's only deck is picked automatically. Or use **Report result** for a match scored somewhere else.
+- **Live tournaments**
+  - Start one under Tournaments and share the 5-letter code. Players join on their own phones, and the organiser can add guests who don't have the app.
+  - **Start** pairs round 1. When a round's last result comes in, the next round is paired automatically: Swiss rounds, then the top cut, then each bracket round. Everyone sees the pairings, standings and bracket update, and each player gets a notice when their next match is up.
+  - Two signed-in players tap **Play live** and get a live match with secret orders, and its result goes straight back to the tournament. For guests, the organiser can **Score here** on their phone, or anyone in the match can **Report result**.
+  - The organiser can drop players, undo a pairing, clear a result, and end the tournament. Anyone with the code can watch.
 - **Players:** profiles with records, favourite combos and match history.
 - **Clips**
   - Storage meter, favourites and delete.
@@ -152,7 +162,8 @@ beyx-tracker/
         ├── discord-login.mjs       /api/discord-login: sends you to Discord
         ├── discord-callback.mjs    /api/discord-callback: Discord sends you back here
         ├── sync.mjs                /api/sync: saves and loads your items
-        └── live.mjs                /api/live: live matches between two phones (rules in lib/match.mjs)
+        ├── live.mjs                /api/live: live matches between two phones (rules in lib/match.mjs)
+        └── ltourney.mjs            /api/ltourney: live tournaments (rules in lib/tourney.mjs)
 ```
 
 ### Updating the parts database

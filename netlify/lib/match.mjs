@@ -108,7 +108,7 @@ export function view(m, side) {
     return i === side ? { ...base, combos: l.combos, orders: l.orders, pick: l.pick } : base;
   };
   return {
-    code: m.code, v: m.v, side, game: m.game || 1, set: m.set, closed: !!m.closed,
+    code: m.code, v: m.v, side, game: m.game || 1, set: m.set, closed: !!m.closed, tp: m.tp || null,
     players: [m.host, m.guest].map((p) => (p ? { name: p.name, avatar: p.avatar, uid: p.uid } : null)),
     st, rounds: m.rounds, done: m.done, winner: m.winner, needs: nd, cycle: cyclePos(m), lu: [pub(0), pub(1)],
   };

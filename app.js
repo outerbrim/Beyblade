@@ -1,4 +1,4 @@
-const APP_VERSION = 13;
+const APP_VERSION = 15;
 /* ================= PARTS DATABASE (Takara Tomy Beyblade X) =================
    Sets, blades and parts checked against the Beyblade Wiki product lists (Takara Tomy and Hasbro), Dec 2026. */
 const BLADES = [
@@ -878,9 +878,11 @@ function freshMatch() {
 }
 // Start a new match with the same players' lineups (decks kept, orders cleared)
 function freshFrom(keep, withPlayers) {
+  keep = keep || {p: ['', '']};
   freshMatch();
-  if (withPlayers) M.p = [...keep.p];
-  M.tid = keep.tid;
+  if (withPlayers && keep.p) M.p = [...keep.p];
+  M.tid = keep.pair ? '' : keep.tid; // a tournament pairing doesn't carry over to the next match
+  M.ltp = null;
   M.lu = (keep.lu || [emptyLU(), emptyLU()]).map(l => ({...emptyLU(), kind: l.kind, deck: l.deck, name: l.name, combos: [...(l.combos || [])]}));
   syncDeckField(); persistLive();
 }
@@ -1204,10 +1206,10 @@ function vLive() {
   const waiting = !v.players[1];
   const nd = v.needs, banner = waiting ? '' : v.done ? '' : (nd[0] || nd[1]) ? `<div class="lubanner" role="status"><b>${nd[me] === 'reshuffle' || nd[1 - me] === 'reshuffle' ? `Round ${v.cycle.r + 1}: each player sets their order again.` : 'Get ready: choose your deck and set your order on your own phone.'}</b><span class="muted">You: ${({deck: 'choose your deck', order: 'set your order', reshuffle: 'set your order again', pick: 'pick your bey', '': 'ready'})[nd[me]]} · ${esc(names[1 - me])}: ${status[nd[1 - me]]}</span></div>` : '';
   const decks = `<div class="card beys"><div class="eyebrow">Decks · ${({cycle: 'new order every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[v.set.om]}</div><div class="beygrid"><div class="beycol s${me}">${myPanel()}</div><div class="beycol s${1 - me}">${oppPanel()}</div></div></div>`;
-  return `<div class="sbar"><div class="lvtag"><span class="lvdot"></span>Live · <b class="num">${esc(v.code)}</b> · ${v.set.mode}</div>
+  return `<div class="sbar"><div class="lvtag"><span class="lvdot"></span>${v.tp ? esc(v.tp.name || 'Tournament') + ' match' : `Live · <b class="num">${esc(v.code)}</b> · ${v.set.mode}`}</div>
       <div class="tools"><button class="btn sm" data-a="lv-undo"${v.rounds.length && !waiting ? '' : ' disabled'}>${I.undo}<span>Undo</span></button><button class="btn sm ghost" data-a="lv-leave">Leave</button></div></div>
     ${waiting ? `<div class="card lvwait"><div class="eyebrow">Share this code with your opponent</div><div class="lvcode num">${esc(v.code)}</div><div class="muted">They open the app on their phone, sign in with Discord, then tap <b>Live</b> and enter the code.</div><div class="row" style="justify-content:center"><button class="btn" data-a="lv-share">Share code</button></div></div>` : ''}
-    ${v.done ? `<div class="card lvdone"><h2 style="color:var(${v.winner ? '--p2' : '--p1'})">${esc(names[v.winner])} wins ${v.set.sets > 1 ? v.st.sets.join('–') : v.st.score.join('–')}</h2><div class="muted">Saved to your matches${v.players[1 - me] ? ` and ${esc(names[1 - me])}'s` : ''}.</div><div class="row" style="justify-content:center"><button class="btn primary" data-a="lv-rematch">Rematch</button><button class="btn" data-a="lv-leave">Finish</button></div></div>` : ''}
+    ${v.done ? `<div class="card lvdone"><h2 style="color:var(${v.winner ? '--p2' : '--p1'})">${esc(names[v.winner])} wins ${v.set.sets > 1 ? v.st.sets.join('–') : v.st.score.join('–')}</h2><div class="muted">Saved to your matches${v.players[1 - me] ? ` and ${esc(names[1 - me])}'s` : ''}.</div><div class="row" style="justify-content:center">${v.tp ? `<button class="btn primary" data-a="lt-back">Back to ${esc(v.tp.name || 'tournament')}</button>` : `<button class="btn primary" data-a="lv-rematch">Rematch</button><button class="btn" data-a="lv-leave">Finish</button>`}</div></div>` : ''}
     <div class="target">First to <b class="num">${v.set.ptw}</b>${v.set.sets > 1 ? ` · best of ${v.set.sets * 2 - 1} sets` : ''} · <span class="num">${v.set.fl}</span> launch errors a round</div>
     ${banner ? banner + decks : ''}
     <div class="arena">${side(0)}${side(1)}</div>
@@ -1336,8 +1338,9 @@ function finishMatch(w, st) {
   M.done = true;
   const sets = setsNeed() > 1;
   const m = {kind: 'match', id: M.id, mode: M.mode, p: M.p, names: M.p.map(pname), deck: M.deck, rounds: M.rounds, score: sets ? st.sets : st.score, winner: w,
-             pts: st.pts, ...(sets ? {sets: M.sets, setScores: st.setLog} : {}), ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', date: M.started, ended: Date.now()};
+             pts: st.pts, ...(sets ? {sets: M.sets, setScores: st.setLog} : {}), ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', pair: M.mode === 'competitive' && M.tid ? (M.pair || '') : '', date: M.started, ended: Date.now()};
   Store.put('match_' + M.id, m);
+  if (M.ltp && LT.code === M.ltp.code) LT.act('report', {pair: M.ltp.pair, sa: m.score[0], sb: m.score[1]}).then(r => r?.ok && toast('Result sent to the tournament'));
   saveSettings({lastP: M.p});
   const recLive = Cam.recording;
   if (recLive && S.settings.recOn321 === true) setTimeout(() => Cam.stop(), 1500);
@@ -1351,7 +1354,7 @@ function finishMatch(w, st) {
       <div class="big num">${sets ? `${st.sets[0]} – ${st.sets[1]}` : `${st.score[0]} – ${st.score[1]}`}</div>
       ${sets ? `<div class="muted num">${st.setLog.map((s, k) => `Set ${k + 1}: ${s[0]}–${s[1]}`).join(' · ')}</div>` : ''}
       <div class="muted">${esc(pname(M.p[w]))} is now ${wr.w}–${wr.l} (${wr.rate}%) in ${M.mode} games${clips ? ` · <span class="reccount">${clips} clip${clips > 1 ? 's' : ''} saved with this match</span>` : ''}</div>
-      <div class="row" style="justify-content:center"><button class="btn primary" data-a="rematch">Rematch</button><button class="btn" data-a="win-close">Close</button></div>
+      <div class="row" style="justify-content:center">${m.pair ? `<button class="btn primary" data-a="tback">Back to tournament</button>` : M.ltp ? `<button class="btn primary" data-a="lt-back">Back to tournament</button>` : `<button class="btn primary" data-a="rematch">Rematch</button>`}<button class="btn" data-a="win-close">Close</button></div>
     </div></div>`;
   }, 250);
 }
@@ -1989,14 +1992,18 @@ function matchList(ms) {
 /* ================= TOURNAMENTS ================= */
 let tSel = '';
 function vTourneys() {
-  if (tSel && !S.tourneys.find(t => t.id === tSel)) tSel = '';
+  if (tSel && tSel !== 'live' && !S.tourneys.find(t => t.id === tSel)) tSel = '';
+  if (tSel === 'live' && !LT.on) tSel = '';
+  if (tSel === 'live') return vLiveTourney();
   if (tSel) return vTourney(S.tourneys.find(t => t.id === tSel));
   return `<div class="head"><div><div class="eyebrow">Tournaments</div><h1>Events</h1></div><button class="btn primary" data-a="newtourney">${I.plus}New tournament</button></div>
-    <div class="note">Competitive matches tagged with a tournament (pick it in the scorer) are collected here with standings.</div>
+    <div class="card ltcard"><div><div class="eyebrow"><span class="lvdot"></span> Live tournaments</div><div class="muted" style="font-size:.88rem">Players join on their own phones with a code, play live matches, and everyone sees rounds, standings and the bracket update as results come in.</div></div>
+      ${LT.on ? `<button class="btn primary" data-a="opentourney" data-v="live">Open ${LT.view ? esc(LT.view.name) : 'live tournament'}${LT.view ? ` · ${({open: 'waiting to start', running: 'in progress', done: 'finished', closed: 'ended'})[LT.view.status]}` : ''}</button>` : `<div class="row" style="gap:8px"><button class="btn primary" data-a="lt-new">Start live tournament</button><input type="text" id="ltcode" placeholder="Code" maxlength="5" autocapitalize="characters" style="width:7.5em;text-transform:uppercase;letter-spacing:.15em;font-family:var(--display)"><button class="btn" data-a="lt-join">Join</button></div>`}</div>
+    <div class="note">On your own: run Swiss, single-elimination or Swiss + top cut events on this phone. The app pairs each round, opens the scorer for each match, and keeps standings and the bracket. Or just collect tagged competitive matches.</div>
     ${S.tourneys.length ? `<div class="grid g2">${S.tourneys.map(t => { const ms = S.matches.filter(m => m.tid === t.id); const st = standings(ms)[0];
       return `<button class="card pickable" data-a="opentourney" data-v="${t.id}" style="text-align:left;display:flex;flex-direction:column;gap:6px;cursor:pointer">
         <span class="eyebrow">${t.date ? fmtDate(t.date + 'T00:00') : 'No date'}${t.location ? ' · ' + esc(t.location) : ''}</span><h2>${esc(t.name)}</h2>
-        <span class="muted">${ms.length} match${ms.length === 1 ? '' : 'es'}${st ? ` · Leader: <b style="color:var(--ink)">${esc(st.name)}</b> (${st.w}–${st.l})` : ''}</span></button>`; }).join('')}</div>`
+        <span class="muted">${tFormat(t) === 'tag' ? `${ms.length} match${ms.length === 1 ? '' : 'es'}${st ? ` · Leader: <b style="color:var(--ink)">${esc(st.name)}</b> (${st.w}–${st.l})` : ''}` : `${T_NAMES[tFormat(t)]} · ${(t.players || []).length} players${tState(t).champ ? ` · Champion: <b style="color:var(--ink)">${esc(pname(tState(t).champ))}</b>` : ''}`}</span></button>`; }).join('')}</div>`
       : `<div class="empty"><h3>No tournaments yet</h3>Create one, then select it in the competitive scorer.</div>`}`;
 }
 function standings(ms) {
@@ -2004,7 +2011,270 @@ function standings(ms) {
   for (const m of ms) m.p.forEach((pid, i) => { const o = r[pid] = r[pid] || {pid, name: m.names?.[i] || pname(pid), w: 0, l: 0, pf: 0, pa: 0}; m.winner === i ? o.w++ : o.l++; o.pf += (m.pts || m.score)[i]; o.pa += (m.pts || m.score)[1 - i]; });
   return Object.values(r).sort((a, b) => b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa));
 }
+/* ---- Tournament formats ----
+   format 'tag'      : the original kind, just collects tagged competitive matches
+          'swiss'    : nSwiss rounds of Swiss pairing
+          'elim'     : single-elimination bracket
+          'swisscut' : nSwiss Swiss rounds, then the top `cut` players into a single-elimination bracket
+   t.pairs: [{id, stage: 'swiss'|'cut', round, slot, a, b}]  (b '' = bye). Results aren't stored on the
+   tournament: a pairing's result is the competitive match saved with {tid, pair}, so the scorer, manual
+   reports, undo and deleting a match all just work, and syncing never fights over one document. */
+const tFormat = t => t.format || 'tag';
+const T_NAMES = {tag: 'Collect matches', swiss: 'Swiss', elim: 'Single elimination', swisscut: 'Swiss + top cut'};
+const tpn = (t, id) => t.live ? (t.players.find(p => p.id === id)?.name || '?') : pname(id);
+function pairResult(t, pr) {
+  if (!pr.b) return pr.a ? {w: pr.a, bye: true} : null;
+  if (t.live) return pr.result ? {w: pr.result.w, score: pr.result.score, aFirst: true, by: pr.result.by} : null;
+  const ms = S.matches.filter(m => m.tid === t.id && m.pair === pr.id).sort((x, y) => (y.ended || y.date) - (x.ended || x.date));
+  const m = ms[0]; return m ? {w: m.p[m.winner], m, score: m.score, aFirst: m.p[0] === pr.a} : null;
+}
+const stagePairs = (t, stage) => (t.pairs || []).filter(p => p.stage === stage);
+const lastRound = (t, stage) => Math.max(0, ...stagePairs(t, stage).map(p => p.round));
+const roundDone = (t, stage, r) => stagePairs(t, stage).filter(p => p.round === r).every(p => pairResult(t, p));
+// Swiss table: wins, then Buchholz (opponents' wins), then points difference
+function swissTable(t) {
+  const rec = {};
+  const R = pid => rec[pid] = rec[pid] || {pid, name: pname(pid), w: 0, l: 0, opps: [], bye: 0, pf: 0, pa: 0, dropped: (t.dropped || []).includes(pid)};
+  (t.players || []).forEach(R);
+  for (const pr of stagePairs(t, 'swiss')) {
+    const res = pairResult(t, pr); if (!res) continue;
+    if (res.bye) { R(pr.a).w++; R(pr.a).bye++; continue; }
+    const [a, b] = [R(pr.a), R(pr.b)]; a.opps.push(pr.b); b.opps.push(pr.a);
+    (res.w === pr.a ? a : b).w++; (res.w === pr.a ? b : a).l++;
+    const sa = res.aFirst ? res.score[0] : res.score[1], sb = res.aFirst ? res.score[1] : res.score[0];
+    a.pf += sa; a.pa += sb; b.pf += sb; b.pa += sa;
+  }
+  const rows = Object.values(rec);
+  rows.forEach(r => { r.buch = r.opps.reduce((n, o) => n + (rec[o]?.w || 0), 0); r.diff = r.pf - r.pa; });
+  return rows.sort((x, y) => y.w - x.w || y.buch - x.buch || y.diff - x.diff || x.name.localeCompare(y.name));
+}
+function pairSwiss(t) {
+  const r = lastRound(t, 'swiss') + 1, table = swissTable(t).filter(x => !x.dropped);
+  let order = table.map(x => x.pid);
+  if (r === 1) for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+  const played = new Set(stagePairs(t, 'swiss').filter(p => p.b).flatMap(p => [p.a + '|' + p.b, p.b + '|' + p.a]));
+  const out = [];
+  if (order.length % 2) { // bye: lowest-ranked player who hasn't had one
+    const rec = Object.fromEntries(table.map(x => [x.pid, x]));
+    const k = [...order].reverse().find(pid => !rec[pid].bye) || order[order.length - 1];
+    order = order.filter(pid => pid !== k); out.push([k, '']);
+  }
+  const pairUp = list => { if (!list.length) return []; const [a, ...rest] = list;
+    for (let j = 0; j < rest.length; j++) { if (played.has(a + '|' + rest[j])) continue; const sub = pairUp(rest.filter((_, k) => k !== j)); if (sub) return [[a, rest[j]], ...sub]; }
+    return null; };
+  let pairs = pairUp(order);
+  if (!pairs) { pairs = []; for (let k = 0; k < order.length; k += 2) pairs.push([order[k], order[k + 1]]); } // everyone has played everyone: allow rematches
+  return [...pairs, ...out].map(([a, b], k) => ({id: uid(), stage: 'swiss', round: r, slot: k, a, b}));
+}
+// Standard seeding: 1 v 8, 4 v 5, 2 v 7, 3 v 6 … so top seeds meet last and get the byes
+function bracketOrder(size) { let a = [1]; while (a.length < size) { const n = a.length * 2 + 1; a = a.flatMap(x => [x, n - x]); } return a; }
+function startBracket(seeds) {
+  let size = 2; while (size < seeds.length) size *= 2;
+  const ord = bracketOrder(size), out = [];
+  for (let k = 0; k < size / 2; k++) { let a = seeds[ord[2 * k] - 1] || '', b = seeds[ord[2 * k + 1] - 1] || ''; if (!a) [a, b] = [b, a]; out.push({id: uid(), stage: 'cut', round: 1, slot: k, a, b}); }
+  return out;
+}
+function nextBracketRound(t) {
+  const r = lastRound(t, 'cut'), cur = stagePairs(t, 'cut').filter(p => p.round === r).sort((x, y) => x.slot - y.slot);
+  const out = [];
+  for (let k = 0; k < cur.length / 2; k++) out.push({id: uid(), stage: 'cut', round: r + 1, slot: k, a: pairResult(t, cur[2 * k]).w, b: pairResult(t, cur[2 * k + 1]).w});
+  return out;
+}
+const roundName = (n, r) => { const left = n / Math.pow(2, r - 1); return left === 2 ? 'Final' : left === 4 ? 'Semi-finals' : left === 8 ? 'Quarter-finals' : `Round ${r}`; };
+// What the organiser can do next, and the champion once there is one
+function tState(t) {
+  const f = tFormat(t), sR = lastRound(t, 'swiss'), cR = lastRound(t, 'cut');
+  const players = (t.players || []).length;
+  if (f === 'tag') return {};
+  if (players < 2) return {next: null, msg: 'Add at least 2 players to start.'};
+  if (f !== 'elim' && cR === 0) {
+    if (sR === 0) return {next: 'swiss', label: 'Pair round 1'};
+    if (!roundDone(t, 'swiss', sR)) return {msg: `Round ${sR} in progress.`};
+    if (sR < t.nSwiss) return {next: 'swiss', label: `Pair round ${sR + 1}`};
+    if (f === 'swiss') return {champ: swissTable(t)[0]?.pid, msg: 'Swiss rounds complete.'};
+    return {next: 'cut', label: `Start top ${Math.min(t.cut, swissTable(t).filter(x => !x.dropped).length)} cut`};
+  }
+  if (cR === 0) return {next: 'cut', label: 'Start bracket'};
+  const cur = stagePairs(t, 'cut').filter(p => p.round === cR);
+  if (!roundDone(t, 'cut', cR)) return {msg: 'Bracket in progress.'};
+  if (cur.length === 1) return {champ: pairResult(t, cur[0]).w};
+  return {next: 'bracket', label: 'Next bracket round'};
+}
+function pairCard(t, pr, latest) {
+  const res = pairResult(t, pr), n = pid => pid ? esc(tpn(t, pid)) : '—';
+  if (!pr.b) return `<div class="pcard"><span class="eyebrow">Bye</span><div class="pnames"><b>${n(pr.a)}</b><span class="muted">gets a bye (counts as a win)</span></div></div>`;
+  const sc = res ? (res.aFirst ? res.score : [res.score[1], res.score[0]]) : null;
+  const who = pid => `<b class="${res ? (res.w === pid ? 'win' : 'lose') : ''}">${n(pid)}</b>`;
+  return `<div class="pcard${res ? ' done' : ''}"><span class="eyebrow">${pr.stage === 'swiss' ? 'Table ' + (pr.slot + 1) : 'Match ' + (pr.slot + 1)}</span>
+    <div class="pnames">${who(pr.a)}<span class="num pscore">${sc ? `${sc[0]}–${sc[1]}` : 'vs'}</span>${who(pr.b)}</div>
+    <div class="row" style="gap:6px;justify-content:flex-end">${t.live ? ltPairButtons(t, pr, res, latest) : res ? (latest ? `<button class="btn sm ghost" data-a="tclear" data-v="${pr.id}">Clear result</button>` : '') : `<button class="btn sm primary" data-a="tplay" data-v="${pr.id}">Play</button><button class="btn sm" data-a="treport" data-v="${pr.id}">Report result</button>`}</div></div>`;
+}
+function bracketView(t) {
+  const ps = stagePairs(t, 'cut'); if (!ps.length) return '';
+  const R = lastRound(t, 'cut'), first = ps.filter(p => p.round === 1).length * 2;
+  const total = Math.log2(first);
+  const cols = [];
+  for (let r = 1; r <= total; r++) {
+    const cur = ps.filter(p => p.round === r).sort((x, y) => x.slot - y.slot), slots = first / Math.pow(2, r);
+    cols.push(`<div class="bcol"><div class="eyebrow">${roundName(first, r)}</div>${Array.from({length: slots}, (_, k) => { const pr = cur.find(p => p.slot === k);
+      if (!pr) return `<div class="bmatch tbd"><span>TBD</span><span>TBD</span></div>`;
+      const res = pairResult(t, pr), sc = res && !res.bye ? (res.aFirst ? res.score : [res.score[1], res.score[0]]) : null;
+      const line = (pid, i) => `<span class="${res ? (res.w === pid ? 'win' : 'lose') : ''}">${pid ? esc(tpn(t, pid)) : 'Bye'}${sc ? ` <b class="num">${sc[i]}</b>` : ''}</span>`;
+      return `<div class="bmatch">${line(pr.a, 0)}${line(pr.b, 1)}</div>`; }).join('')}</div>`);
+  }
+  return `<div class="card"><h3 style="margin-bottom:8px">${tFormat(t) === 'elim' ? 'Bracket' : 'Top cut'}</h3><div class="bracket">${cols.join('')}</div></div>`;
+}
+function vTourneyFormat(t) {
+  const f = tFormat(t), st = tState(t), sR = lastRound(t, 'swiss'), cR = lastRound(t, 'cut');
+  const started = (t.pairs || []).length > 0;
+  const summary = [T_NAMES[f], f !== 'elim' ? (t.nSwiss ? `${t.nSwiss} Swiss rounds` : 'Swiss rounds: auto') : '', f === 'swisscut' ? `top ${t.cut} cut` : '', `first to ${t.ptw || 4}`, `${(t.players || []).length} players`].filter(Boolean).join(' · ');
+  const rounds = [];
+  for (let r = cR; r >= 1; r--) { const ps = stagePairs(t, 'cut').filter(p => p.round === r).sort((x, y) => x.slot - y.slot); rounds.push(`<div class="card"><h3>${roundName(stagePairs(t, 'cut').filter(p => p.round === 1).length * 2, r)}</h3><div class="pgrid2">${ps.map(p => pairCard(t, p, r === cR)).join('')}</div></div>`); }
+  for (let r = sR; r >= 1; r--) { const ps = stagePairs(t, 'swiss').filter(p => p.round === r).sort((x, y) => (x.b ? 0 : 1) - (y.b ? 0 : 1) || x.slot - y.slot); rounds.push(`<div class="card"><h3>Swiss round ${r}${f !== 'elim' ? ` of ${t.nSwiss}` : ''}</h3><div class="pgrid2">${ps.map(p => pairCard(t, p, r === sR && cR === 0)).join('')}</div></div>`); }
+  const latestStage = cR ? 'cut' : 'swiss', latestR = cR || sR;
+  const canUndo = latestR > 0 && !stagePairs(t, latestStage).some(p => p.round === latestR && p.b && pairResult(t, p));
+  const table = f !== 'elim' && started ? swissTable(t) : [];
+  return `<div><button class="btn ghost sm" data-a="opentourney" data-v="">← All tournaments</button></div>
+   <div class="head"><div><div class="eyebrow">${t.date ? fmtDate(t.date + 'T00:00') : 'Tournament'}${t.location ? ' · ' + esc(t.location) : ''}</div><h1>${esc(t.name)}</h1><div class="muted">${esc(summary)}</div></div>
+   <div class="row"><button class="btn" data-a="tplayers" data-v="${t.id}">${started ? 'Players' : 'Edit players'}</button><button class="btn ghost danger" data-a="deltourney" data-v="${t.id}" aria-label="Delete tournament">${I.trash}</button></div></div>
+   ${st.champ ? `<div class="card tchamp"><div class="eyebrow">Champion</div><h2>${esc(pname(st.champ))}</h2></div>` : ''}
+   <div class="tnext">${st.next ? `<button class="btn primary" data-a="tnext" data-v="${t.id}">${esc(st.label)}</button>` : ''}${st.msg ? `<span class="muted">${esc(st.msg)}</span>` : ''}${canUndo ? `<button class="btn ghost sm" data-a="tundo" data-v="${t.id}">Undo pairing</button>` : ''}</div>
+   ${bracketView(t)}
+   ${rounds.join('')}
+   ${table.length ? `<div class="card"><h3 style="margin-bottom:6px">Swiss standings</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Player</th><th class="r">W</th><th class="r">L</th><th class="r" title="Buchholz: total wins of the players you've faced">Opp W</th><th class="r">Pts +/−</th><th></th></tr></thead><tbody>${table.map((o, k) => `<tr${o.dropped ? ' class="dropped"' : ''}><td class="num">${k + 1}</td><td>${esc(o.name)}${o.bye ? ' <span class="muted">(bye)</span>' : ''}${o.dropped ? ' <span class="muted">dropped</span>' : ''}</td><td class="r num">${o.w}</td><td class="r num">${o.l}</td><td class="r num">${o.buch}</td><td class="r num">${o.diff > 0 ? '+' : ''}${o.diff}</td><td class="r">${cR ? '' : `<button class="btn sm ghost" data-a="tdrop" data-v="${o.pid}">${o.dropped ? 'Undrop' : 'Drop'}</button>`}</td></tr>`).join('')}</tbody></table></div><div class="muted" style="font-size:.8rem;margin-top:6px">Ties are split by Opp W (Buchholz: total wins of the players you've faced), then points difference.</div></div>` : ''}
+   ${!started ? `<div class="card"><h3>Players</h3>${(t.players || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${t.players.map((pid, k) => `<span class="chip">${f === 'elim' ? `<b class="num">${k + 1}</b> ` : ''}${esc(pname(pid))}</span>`).join('')}</div>${f === 'elim' ? '<div class="muted" style="font-size:.82rem;margin-top:6px">Seeded in this order (1 plays the lowest seed). Change it under Edit players, or shuffle.</div><div class="row" style="margin-top:8px"><button class="btn sm" data-a="tshuffle" data-v="' + t.id + '">Shuffle seeds</button></div>' : ''}` : '<div class="muted">No players yet.</div>'}</div>` : ''}`;
+}
+/* ---- Live tournaments: players follow along on their own phones (netlify/functions/ltourney.mjs) ---- */
+const LT = {
+  code: LS.get('bxt-lt-code', ''), view: null, timer: 0, busy: false, seen: LS.get('bxt-lt-seen', {}),
+  get on() { return !!this.code; },
+  async call(method, body, qs) {
+    const r = await fetch('/api/ltourney' + (qs || ''), {method, headers: {Authorization: 'Bearer ' + Store.token, ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined});
+    if (r.status === 204) return null;
+    const j = await r.json().catch(() => ({error: 'Server error (' + r.status + ')'}));
+    return {ok: r.ok, status: r.status, ...j};
+  },
+  set(v) {
+    this.view = v ? {...v, live: true} : null;
+    if (v) this.notify();
+    if (view === 'tournaments') render(true);
+  },
+  // "Round 2: you vs Bea" when a new pairing with me in it appears
+  notify() {
+    const v = this.view; if (!v.me) return;
+    for (const pr of v.pairs) {
+      if (this.seen[pr.id] || pr.result || !(pr.a === v.me || pr.b === v.me)) continue;
+      this.seen[pr.id] = 1;
+      const opp = pr.a === v.me ? pr.b : pr.a;
+      if (v.status === 'running') { toast(opp ? `${pr.stage === 'cut' ? 'Bracket' : 'Round ' + pr.round}: you vs ${tpn(this.view, opp)}` : `Round ${pr.round}: you have a bye`); vib(60); }
+    }
+    LS.set('bxt-lt-seen', this.seen);
+  },
+  async create(o) {
+    const r = await this.call('POST', {op: 'create', ...o}).catch(() => null);
+    if (!r?.ok) return toast(r?.error || 'Couldn\'t create it');
+    this.follow(r.code); closeSheet(); this.set(r); tSel = 'live'; render();
+  },
+  async join(code) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 5) return toast('Codes are 5 letters and numbers');
+    const r = await this.call('POST', {op: 'join', code}).catch(() => null);
+    if (!r?.ok && r?.status !== 400) return toast(r?.error || 'Couldn\'t join');
+    if (!r.ok) { if (!r.view) return toast(r.error); toast(r.error); } // already started: watch instead
+    this.follow(code); closeSheet(); this.set(r.view || r); tSel = 'live'; render();
+  },
+  follow(code) { this.code = code; LS.set('bxt-lt-code', code); this.poll(); },
+  forget() { clearTimeout(this.timer); this.code = ''; this.view = null; LS.set('bxt-lt-code', ''); if (tSel === 'live') tSel = ''; render(); },
+  async act(op, extra) {
+    if (!this.code || this.busy) return;
+    this.busy = true;
+    try { const r = await this.call('POST', {code: this.code, op, ...(extra || {})}); if (r.ok) this.set(r); else { if (r.view) this.set(r.view); toast(r.error || 'That didn\'t work'); } return r; }
+    catch {} finally { this.busy = false; }
+  },
+  async poll() {
+    clearTimeout(this.timer);
+    if (!this.code) return;
+    if (document.visibilityState === 'visible' && Store.user) {
+      try {
+        const r = await this.call('GET', null, `?code=${this.code}&since=${this.view?.v || ''}`);
+        if (r && r.code) this.set(r); else if (r && r.status === 404) { toast('That live tournament no longer exists.'); this.forget(); return; }
+      } catch {}
+    }
+    const active = this.view && this.view.status !== 'done' && this.view.status !== 'closed';
+    this.timer = setTimeout(() => this.poll(), view === 'tournaments' && tSel === 'live' ? 3000 : active ? 8000 : 30000);
+  },
+  // open the live match for a pairing on this phone (both players land in the same one)
+  async play(pair) {
+    const r = await Live.call('POST', {op: 'tmatch', tcode: this.code, pair}).catch(() => null);
+    if (!r?.ok) return toast(r?.error || 'Couldn\'t open the match');
+    Live.code = r.code; LS.set('bxt-live-code', r.code); Live.set(r); Live.poll(); location.hash = 'score';
+  },
+  // score a pairing on this phone with the normal scorer (for guests, or one shared phone)
+  scoreHere(pair) {
+    const v = this.view, pr = v.pairs.find(p => p.id === pair); if (!pr) return;
+    const local = id => { const tp = v.players.find(p => p.id === id); let p = S.players.find(x => tp.uid && x.discord === tp.uid) || S.players.find(x => x.name.toLowerCase() === tp.name.toLowerCase());
+      if (!p) { p = {kind: 'player', id: uid(), name: tp.name, ...(tp.uid ? {discord: tp.uid} : {}), created: Date.now()}; Store.put('player_' + p.id, p); } return p.id; };
+    const go2 = () => { ensureLU(); freshFrom(M, false); M.p = [local(pr.a), local(pr.b)]; M.mode = 'competitive'; M.tid = ''; M.pair = ''; M.ltp = {code: v.code, pair}; M.ptw = v.ptw; M.sets = 1;
+      M.om = v.om || M.om; M.lu = [emptyLU(), emptyLU()]; syncDeckField(); persistLive(); location.hash = 'score'; };
+    if (M && M.rounds.length && !M.done) confirmSheet('Score this tournament match here?', 'The match on the scorer now will be discarded.', 'Start', go2); else go2();
+  }
+};
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && LT.on) LT.poll(); });
+function ltPairButtons(t, pr, res, latest) {
+  if (!pr.b || t.status === 'closed') return '';
+  const inPair = t.me && (pr.a === t.me || pr.b === t.me), can = t.isOrg || inPair;
+  if (res) return `${res.by && res.by !== 'live' ? `<span class="muted" style="font-size:.78rem">reported by ${esc(res.by)}</span>` : ''}${latest && can ? `<button class="btn sm ghost" data-a="lt-clear" data-v="${pr.id}">Clear result</button>` : ''}`;
+  const both = !t.players.find(p => p.id === pr.a)?.guest && !t.players.find(p => p.id === pr.b)?.guest;
+  return `${inPair && both ? `<button class="btn sm primary" data-a="lt-play" data-v="${pr.id}">Play live</button>` : ''}${t.isOrg ? `<button class="btn sm${inPair && both ? '' : ' primary'}" data-a="lt-score" data-v="${pr.id}">Score here</button>` : ''}${can ? `<button class="btn sm" data-a="lt-report" data-v="${pr.id}">Report result</button>` : ''}${pr.live && inPair ? '<span class="muted" style="font-size:.78rem">live match open</span>' : ''}`;
+}
+function vLiveTourney() {
+  const t = LT.view;
+  if (!t) return `<div><button class="btn ghost sm" data-a="opentourney" data-v="">← All tournaments</button></div><div class="empty"><h3>Connecting to live tournament ${esc(LT.code)}…</h3><button class="btn" data-a="lt-forget">Stop following</button></div>`;
+  const st = t.state, f = t.format;
+  const cR = Math.max(0, ...t.pairs.filter(p => p.stage === 'cut').map(p => p.round)), sR = Math.max(0, ...t.pairs.filter(p => p.stage === 'swiss').map(p => p.round));
+  const summary = [T_NAMES[f], f !== 'elim' ? (t.nSwiss ? `${t.nSwiss} Swiss rounds` : 'Swiss rounds: auto') : '', f === 'swisscut' ? `top ${t.cut} cut` : '', `first to ${t.ptw}`, `${t.players.length} players`, `run by ${t.organizer.name}`].filter(Boolean).join(' · ');
+  const mine = t.me ? t.pairs.filter(p => !pairResult(t, p) && p.b && (p.a === t.me || p.b === t.me)) : [];
+  const rounds = [];
+  const firstCut = t.pairs.filter(p => p.stage === 'cut' && p.round === 1).length * 2;
+  for (let r = cR; r >= 1; r--) rounds.push(`<div class="card"><h3>${roundName(firstCut, r)}</h3><div class="pgrid2">${t.pairs.filter(p => p.stage === 'cut' && p.round === r).sort((x, y) => x.slot - y.slot).map(p => pairCard(t, p, r === cR)).join('')}</div></div>`);
+  for (let r = sR; r >= 1; r--) rounds.push(`<div class="card"><h3>Swiss round ${r} of ${t.nSwiss}</h3><div class="pgrid2">${t.pairs.filter(p => p.stage === 'swiss' && p.round === r).sort((x, y) => (x.b ? 0 : 1) - (y.b ? 0 : 1) || x.slot - y.slot).map(p => pairCard(t, p, r === sR && cR === 0)).join('')}</div></div>`);
+  const open = t.status === 'open', closed = t.status === 'closed';
+  const playersCard = `<div class="card"><h3>Players <span class="muted num">${t.players.length}</span></h3>
+    <div class="ltplayers">${t.players.map(p => `<div class="ltp${t.dropped.includes(p.id) ? ' dropped' : ''}">${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : `<span class="ltav">${esc(p.name[0] || '?')}</span>`}<span>${esc(p.name)}${p.id === t.me ? ' <span class="muted">(you)</span>' : ''}${p.guest ? ' <span class="muted">guest</span>' : ''}${t.dropped.includes(p.id) ? ' <span class="muted">dropped</span>' : ''}</span>
+      ${t.isOrg && !closed && t.status !== 'done' ? (open ? `<button class="btn sm ghost" data-a="lt-remove" data-v="${p.id}" aria-label="Remove ${esc(p.name)}">${I.x}</button>` : `<button class="btn sm ghost" data-a="lt-drop" data-v="${p.id}">${t.dropped.includes(p.id) ? 'Undrop' : 'Drop'}</button>`) : ''}</div>`).join('')}</div>
+    ${t.isOrg && open ? `<div class="row" style="gap:8px;margin-top:10px"><input type="text" id="ltguest" placeholder="Add a guest (no app needed)" style="flex:1;min-width:0"><button class="btn" data-a="lt-addguest">Add</button></div>` : ''}</div>`;
+  return `<div><button class="btn ghost sm" data-a="opentourney" data-v="">← All tournaments</button></div>
+   <div class="head"><div><div class="eyebrow"><span class="lvdot"></span> Live tournament · <b class="num">${esc(t.code)}</b></div><h1>${esc(t.name)}</h1><div class="muted">${esc(summary)}</div></div>
+     <div class="row"><button class="btn" data-a="lt-share">Share code</button>${t.isOrg && !closed ? `<button class="btn ghost danger" data-a="lt-end">End</button>` : `<button class="btn ghost" data-a="lt-forget">${t.me && !closed && t.status !== 'done' ? 'Leave' : 'Stop following'}</button>`}</div></div>
+   ${closed ? '<div class="note">The organiser has ended this tournament.</div>' : ''}
+   ${open ? `<div class="card lvwait"><div class="eyebrow">Players join with this code</div><div class="lvcode num">${esc(t.code)}</div><div class="muted">They open the app, sign in with Discord, go to Tournaments → Join live tournament, and type the code. Guests without the app can be added below.</div>${t.isOrg ? `<button class="btn primary" data-a="lt-start"${t.players.length < 2 ? ' disabled' : ''}>Start tournament</button>` : '<div class="muted">Waiting for the organiser to start.</div>'}</div>` : ''}
+   ${st.champ ? `<div class="card tchamp"><div class="eyebrow">Champion</div><h2>${esc(tpn(t, st.champ))}</h2></div>` : ''}
+   ${mine.length && !closed ? `<div class="card ltmine"><div class="eyebrow">Your match</div>${mine.map(p => pairCard(t, p, true)).join('')}</div>` : ''}
+   ${!open && !closed ? `<div class="tnext">${t.isOrg && st.next ? `<button class="btn primary" data-a="lt-next">${esc(st.label)}</button>` : ''}${st.msg ? `<span class="muted">${esc(st.msg)}</span>` : ''}${t.isOrg && (cR || sR) ? `<button class="btn ghost sm" data-a="lt-undo">Undo pairing</button>` : ''}</div>` : ''}
+   ${bracketView(t)}
+   ${rounds.join('')}
+   ${t.table.length ? `<div class="card"><h3 style="margin-bottom:6px">Swiss standings</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Player</th><th class="r">W</th><th class="r">L</th><th class="r" title="Buchholz">Opp W</th><th class="r">Pts +/−</th></tr></thead><tbody>${t.table.map((o, k) => `<tr${o.dropped ? ' class="dropped"' : ''}><td class="num">${k + 1}</td><td>${esc(o.name)}${o.id === t.me ? ' <span class="muted">(you)</span>' : ''}${o.bye ? ' <span class="muted">(bye)</span>' : ''}${o.dropped ? ' <span class="muted">dropped</span>' : ''}</td><td class="r num">${o.w}</td><td class="r num">${o.l}</td><td class="r num">${o.buch}</td><td class="r num">${o.diff > 0 ? '+' : ''}${o.diff}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+   ${playersCard}`;
+}
+function ltNewSheet() {
+  if (!Store.user) return openSheet('Live tournament', `<div class="muted">Sign in with Discord to run or join a live tournament.</div><div class="row" style="margin-top:10px"><button class="btn discord" data-a="signin">Sign in with Discord</button></div>`);
+  openSheet('Start a live tournament', `<div style="display:flex;flex-direction:column;gap:10px"><div class="muted">Players join on their own phones with a code. Rounds are paired automatically as results come in, and everyone sees the standings and bracket update.</div>
+    <label class="f">Name<input type="text" id="ltname" placeholder="e.g. Saturday Locals #5"></label>
+    <label class="f">Format<select id="tfmt" data-ch="tfmt"><option value="swiss">Swiss</option><option value="swisscut">Swiss + top cut</option><option value="elim">Single elimination</option></select></label>
+    <div class="grid g2" id="tfmtopts"><label class="f">Swiss rounds<input type="number" id="tswiss" min="1" max="12" placeholder="Auto"></label><label class="f" id="tcutw" style="display:none">Top cut<select id="tcut"><option value="4">Top 4</option><option value="8">Top 8</option><option value="2">Top 2 (final)</option><option value="16">Top 16</option></select></label><label class="f">First to (points)<input type="number" id="tptw" min="1" max="12" value="${S.settings.pointsToWin}"></label></div>
+    <label class="row" style="gap:8px"><input type="checkbox" id="ltplay" checked> I'm playing too</label>
+    <div class="muted" style="font-size:.82rem">Live matches use your order-of-play setting (${({cycle: 'new order every 3 rounds', fixed: 'order set once', pick: 'pick each round'})[S.settings.beyOrder || 'cycle']}).</div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="lt-create">Create</button></div></div>`);
+}
+function tPlayersSheet(t) {
+  const started = (t.pairs || []).length > 0, inT = new Set(t.players || []);
+  openSheet(started ? 'Players' : 'Edit players', `<div style="display:flex;flex-direction:column;gap:10px">
+    ${started ? '<div class="muted">Players can\'t be added once pairing has started. Use Drop in the standings for anyone who leaves.</div>' : '<div class="muted">Tick who\'s playing. For a bracket, players are seeded in the order you tick them.</div>'}
+    <div class="clist">${S.players.map(p => `<label class="citem pickable${inT.has(p.id) ? ' sel' : ''}"><input type="checkbox" data-ch="tpl" data-v="${p.id}"${inT.has(p.id) ? ' checked' : ''}${started ? ' disabled' : ''}><div class="t"><b>${esc(p.name)}</b></div>${inT.has(p.id) ? `<span class="chip on num">${t.players.indexOf(p.id) + 1}</span>` : ''}</label>`).join('') || '<div class="muted">No players yet.</div>'}</div>
+    ${started ? '' : `<label class="f">Add new players (comma separated)<input type="text" id="tnew" placeholder="e.g. Sam, Jordan"></label><div class="row" style="justify-content:flex-end"><button class="btn primary" data-a="taddp" data-v="${t.id}">Add</button></div>`}</div>`);
+}
 function vTourney(t) {
+  if (tFormat(t) !== 'tag') return vTourneyFormat(t);
   const ms = S.matches.filter(m => m.tid === t.id);
   const st = standings(ms);
   return `<div><button class="btn ghost sm" data-a="opentourney" data-v="">← All tournaments</button></div>
@@ -2210,7 +2480,7 @@ document.addEventListener('click', async e => {
     case 'pt': score(i, v); break;
     case 'minus': minusPoint(i); break;
     case 'fault': fault(i); break;
-    case 'undo': if (M.done) { M.done = false; Store.del('match_' + M.id); } M.rounds.pop(); persistLive(); render(); break;
+    case 'undo': if (M.done) { M.done = false; Store.del('match_' + M.id); if (M.ltp && LT.code === M.ltp.code) LT.act('clear', {pair: M.ltp.pair}); } M.rounds.pop(); persistLive(); render(); break;
     case 'newmatch': ensureLU(); if (M.rounds.length && !M.done) confirmSheet('Start a new match?', 'The current scores will be discarded. Players and decks stay.', 'New match', () => { freshFrom(M, true); render(); }); else { freshFrom(M, true); render(); } break;
     case 'rematch': { ensureLU(); $('#layer').innerHTML = ''; freshFrom(M, true); render(); break; }
     case 'win-close': if (e.target === el || el.tagName === 'BUTTON') $('#layer').innerHTML = ''; break;
@@ -2309,11 +2579,71 @@ document.addEventListener('click', async e => {
     case 'delmatch': { const mm = S.matches.find(x => x.id === v); const nn = mm ? (mm.names || mm.p.map(pname)) : ['', '']; confirmSheet('Delete this match?', mm ? `${nn[0]} ${mm.score[0]}–${mm.score[1]} ${nn[1]} on ${fmtDate(mm.date)} will be removed from all stats, rivalries and tournaments. Its clips are kept.` : 'It will be removed from all stats.', 'Delete match', () => { Store.del('match_' + v); render(); }); break; }
     case 'matchclips': clipMatch = v; clipFilter = 'match'; closeSheet(); location.hash = 'clips'; render(); break;
     // tourneys
-    case 'newtourney': openSheet('New tournament', `<label class="f">Name<input type="text" id="tname" placeholder="e.g. Saturday Locals #4"></label><div class="grid g2"><label class="f">Date<input type="date" id="tdate" value="${new Date().toISOString().slice(0, 10)}"></label><label class="f">Location (optional)<input type="text" id="tloc"></label></div><div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="savetourney">Create</button></div>`); break;
-    case 'savetourney': { const name = $('#tname').value.trim(); if (!name) return toast('Name the tournament'); const id = uid(); Store.put('tourney_' + id, {kind: 'tourney', id, name, date: $('#tdate').value, location: $('#tloc').value.trim(), created: Date.now()}); closeSheet(); tSel = id; render(); break; }
+    case 'newtourney': openSheet('New tournament', `<label class="f">Name<input type="text" id="tname" placeholder="e.g. Saturday Locals #4"></label><div class="grid g2"><label class="f">Date<input type="date" id="tdate" value="${new Date().toISOString().slice(0, 10)}"></label><label class="f">Location (optional)<input type="text" id="tloc"></label></div>
+      <label class="f">Format<select id="tfmt" data-ch="tfmt"><option value="swiss">Swiss</option><option value="swisscut">Swiss + top cut</option><option value="elim">Single elimination</option><option value="tag">Just collect matches</option></select></label>
+      <div class="grid g2" id="tfmtopts"><label class="f">Swiss rounds<input type="number" id="tswiss" min="1" max="12" placeholder="Auto"></label><label class="f" id="tcutw" style="display:none">Top cut<select id="tcut"><option value="4">Top 4</option><option value="8">Top 8</option><option value="2">Top 2 (final)</option><option value="16">Top 16</option></select></label><label class="f">First to (points)<input type="number" id="tptw" min="1" max="12" value="${S.settings.pointsToWin}"></label></div>
+      <div class="muted" style="font-size:.82rem">Leave Swiss rounds empty to use the usual number for your player count. You pick players next.</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="savetourney">Create</button></div>`); break;
+    case 'savetourney': { const name = $('#tname').value.trim(); if (!name) return toast('Name the tournament'); const id = uid(); const format = $('#tfmt').value;
+      Store.put('tourney_' + id, {kind: 'tourney', id, name, date: $('#tdate').value, location: $('#tloc').value.trim(), created: Date.now(), format, players: [], pairs: [], dropped: [],
+        nSwiss: +$('#tswiss').value || 0, cut: +$('#tcut').value || 4, ptw: Math.max(1, Math.min(12, +$('#tptw').value || S.settings.pointsToWin))});
+      closeSheet(); tSel = id; render(); if (format !== 'tag') tPlayersSheet(S.tourneys.find(x => x.id === id)); break; }
+    case 'tplayers': tPlayersSheet(S.tourneys.find(x => x.id === v)); break;
+    case 'taddp': { const t = S.tourneys.find(x => x.id === v); const names = ($('#tnew').value || '').split(',').map(x => x.trim()).filter(Boolean); const ids = [];
+      names.forEach(nm => { const ex = S.players.find(p => p.name.toLowerCase() === nm.toLowerCase()); if (ex) ids.push(ex.id); else { const p = {kind: 'player', id: uid(), name: nm, created: Date.now()}; Store.put('player_' + p.id, p); ids.push(p.id); } });
+      Store.put('tourney_' + t.id, {...t, players: [...new Set([...(t.players || []), ...ids])]}); tPlayersSheet(S.tourneys.find(x => x.id === v)); render(); break; }
+    case 'tshuffle': { const t = S.tourneys.find(x => x.id === v); const a2 = [...t.players]; for (let k = a2.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a2[k], a2[j]] = [a2[j], a2[k]]; } Store.put('tourney_' + t.id, {...t, players: a2}); render(); break; }
+    case 'tnext': { const t = S.tourneys.find(x => x.id === v), st = tState(t); let add = [];
+      const nS = t.nSwiss || Math.max(1, Math.ceil(Math.log2(Math.max(2, (t.players || []).length))));
+      const tt = {...t, nSwiss: nS};
+      if (st.next === 'swiss') add = pairSwiss(tt);
+      else if (st.next === 'cut') add = startBracket(tFormat(t) === 'elim' ? t.players.filter(p => !(t.dropped || []).includes(p)) : swissTable(tt).filter(x => !x.dropped).slice(0, t.cut).map(x => x.pid));
+      else if (st.next === 'bracket') add = nextBracketRound(t);
+      Store.put('tourney_' + t.id, {...tt, pairs: [...(t.pairs || []), ...add]}); render(); break; }
+    case 'tundo': { const t = S.tourneys.find(x => x.id === v); const stg = lastRound(t, 'cut') ? 'cut' : 'swiss', r = lastRound(t, stg);
+      confirmSheet('Undo this pairing?', 'The round\'s pairings are removed so you can pair it again. Byes are removed too.', 'Undo', () => { Store.put('tourney_' + t.id, {...t, pairs: t.pairs.filter(p => !(p.stage === stg && p.round === r))}); render(); }); break; }
+    case 'tdrop': { const t = S.tourneys.find(x => x.id === tSel); const d = new Set(t.dropped || []); d.has(v) ? d.delete(v) : d.add(v); Store.put('tourney_' + t.id, {...t, dropped: [...d]}); render(); break; }
+    case 'tplay': { const t = S.tourneys.find(x => x.id === tSel), pr = t.pairs.find(p => p.id === v);
+      const go2 = () => { ensureLU(); freshFrom(M, false); M.p = [pr.a, pr.b]; M.mode = 'competitive'; M.tid = t.id; M.pair = pr.id; M.ptw = t.ptw || M.ptw; M.sets = 1;
+        // a player who owns exactly one deck gets it picked for them
+        M.lu = [pr.a, pr.b].map(pid => { const ds = S.decks.filter(d => d.owner === pid); return ds.length === 1 ? {...emptyLU(), kind: 'deck', deck: ds[0].id, combos: [...ds[0].combos]} : emptyLU(); });
+        syncDeckField(); persistLive(); location.hash = 'score'; };
+      if (M && M.rounds.length && !M.done) confirmSheet('Start this tournament match?', 'The match on the scorer now will be discarded.', 'Start', go2); else go2(); break; }
+    case 'treport': { const t = S.tourneys.find(x => x.id === tSel), pr = t.pairs.find(p => p.id === v);
+      openSheet('Report result', `<div style="display:flex;flex-direction:column;gap:12px"><div class="muted">For a match scored somewhere else. It counts for the tournament and the players' competitive records.</div>
+        <div class="grid g2"><label class="f">${esc(pname(pr.a))}<input type="number" id="rsa" min="0" max="99" value="${t.ptw || 4}"></label><label class="f">${esc(pname(pr.b))}<input type="number" id="rsb" min="0" max="99" value="0"></label></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="treport-ok" data-v="${pr.id}">Save result</button></div></div>`); break; }
+    case 'treport-ok': { const t = S.tourneys.find(x => x.id === tSel), pr = t.pairs.find(p => p.id === v); const sa = +$('#rsa').value || 0, sb = +$('#rsb').value || 0;
+      if (sa === sb) return toast('There has to be a winner'); const id = uid();
+      Store.put('match_' + id, {kind: 'match', id, mode: 'competitive', p: [pr.a, pr.b], names: [pname(pr.a), pname(pr.b)], deck: ['', ''], rounds: [], score: [sa, sb], pts: [sa, sb], winner: sa > sb ? 0 : 1, ptw: t.ptw || 4, fl: S.settings.faultLimit, tid: t.id, pair: pr.id, manual: true, date: Date.now(), ended: Date.now()});
+      closeSheet(); render(); break; }
+    case 'tclear': { const t = S.tourneys.find(x => x.id === tSel);
+      confirmSheet('Clear this result?', 'The match is deleted, so the pairing can be played again.', 'Clear', () => { S.matches.filter(m => m.tid === t.id && m.pair === v).forEach(m => Store.del('match_' + m.id)); render(); }); break; }
+    // live tournaments
+    case 'lt-new': ltNewSheet(); break;
+    case 'lt-create': LT.create({name: $('#ltname').value, format: $('#tfmt').value, nSwiss: +$('#tswiss').value || 0, cut: +$('#tcut').value || 4, ptw: +$('#tptw').value || S.settings.pointsToWin, om: S.settings.beyOrder || 'cycle', play: $('#ltplay').checked}); break;
+    case 'lt-join': if (!Store.user) { ltNewSheet(); break; } LT.join($('#ltcode')?.value); break;
+    case 'lt-share': { const t2 = `Join my Beyblade tournament "${LT.view?.name || ''}": code ${LT.code}`; if (navigator.share) navigator.share({text: t2, url: location.origin}).catch(() => {}); else { navigator.clipboard?.writeText(LT.code); toast('Code copied'); } break; }
+    case 'lt-start': LT.act('start'); break;
+    case 'lt-next': LT.act('next'); break;
+    case 'lt-undo': confirmSheet('Undo the latest pairing?', 'Its pairings are removed so you can change drops and pair it again. After any drops, tap the pair button to pair it again. Automatic pairing turns back on after that.', 'Undo', () => LT.act('undo')); break;
+    case 'lt-addguest': { const n2 = $('#ltguest')?.value; LT.act('addguest', {name: n2}); break; }
+    case 'lt-remove': LT.act('remove', {pid: v}); break;
+    case 'lt-drop': LT.act('drop', {pid: v, undrop: LT.view.dropped.includes(v)}); break;
+    case 'lt-end': confirmSheet('End the live tournament?', 'Everyone sees it as ended and no more results can be entered.', 'End', () => LT.act('end')); break;
+    case 'lt-forget': if (LT.view?.me && LT.view.status === 'running') confirmSheet('Leave the tournament?', 'You\'ll be dropped and not paired again.', 'Leave', () => LT.act('leave').then(() => LT.forget())); else LT.forget(); break;
+    case 'lt-play': LT.play(v); break;
+    case 'lt-score': LT.scoreHere(v); break;
+    case 'lt-clear': confirmSheet('Clear this result?', 'The pairing can then be played or reported again.', 'Clear', () => LT.act('clear', {pair: v})); break;
+    case 'lt-report': { const t2 = LT.view, pr = t2.pairs.find(p => p.id === v);
+      openSheet('Report result', `<div style="display:flex;flex-direction:column;gap:12px"><div class="grid g2"><label class="f">${esc(tpn(t2, pr.a))}<input type="number" id="rsa" min="0" max="99" value="${t2.ptw}"></label><label class="f">${esc(tpn(t2, pr.b))}<input type="number" id="rsb" min="0" max="99" value="0"></label></div>
+        <div class="row" style="justify-content:flex-end"><button class="btn" data-a="sheet-close">Cancel</button><button class="btn primary" data-a="lt-report-ok" data-v="${pr.id}">Save result</button></div></div>`); break; }
+    case 'lt-report-ok': { const sa = +$('#rsa').value || 0, sb = +$('#rsb').value || 0; if (sa === sb) return toast('There has to be a winner'); closeSheet(); LT.act('report', {pair: v, sa, sb}); break; }
+    case 'lt-back': $('#layer').innerHTML = ''; if (Live.view?.done) Live.leave(); tSel = 'live'; location.hash = 'tournaments'; break;
+    case 'tback': $('#layer').innerHTML = ''; tSel = M?.tid || ''; location.hash = 'tournaments'; break;
     case 'opentourney': tSel = v; render(); break;
     case 'deltourney': confirmSheet('Delete tournament?', 'Its matches stay in your competitive stats.', 'Delete', () => { S.matches.filter(m => m.tid === v).forEach(m => Store.put('match_' + m.id, {...m, tid: ''})); Store.del('tourney_' + v); tSel = ''; render(); }); break;
-    case 'playtourney': if (M.rounds.length && !M.done) return toast('Finish the current match first'); { const keep = M; freshMatch(); M.mode = 'competitive'; M.tid = v; M.deck = keep?.deck || ['', '']; persistLive(); location.hash = 'score'; } break;
+    case 'playtourney': if (M.rounds.length && !M.done) return toast('Finish the current match first'); { ensureLU(); freshFrom(M, true); M.mode = 'competitive'; M.tid = v; M.pair = ''; persistLive(); location.hash = 'score'; } break;
     case 'addtmatches': { const free = S.matches.filter(m => m.mode === 'competitive' && !m.tid);
       openSheet('Add matches', free.length ? `<div class="clist">${free.map(m => `<label class="citem" style="cursor:pointer"><input type="checkbox" class="tm" value="${m.id}"><div class="t"><b>${esc((m.names || m.p.map(pname)).join(' vs '))} · ${m.score[0]}–${m.score[1]}</b><small>${fmtDate(m.date)} ${fmtTime(m.date)}</small></div></label>`).join('')}</div><div class="row" style="justify-content:flex-end"><button class="btn primary" data-a="savetmatches" data-v="${v}">Add selected</button></div>` : '<div class="empty">Every competitive match is already in a tournament.</div>'); break; }
     case 'savetmatches': document.querySelectorAll('.tm:checked').forEach(cb => { const m = S.matches.find(x => x.id === cb.value); if (m) Store.put('match_' + m.id, {...m, tid: v}); }); closeSheet(); render(); break;
@@ -2368,7 +2698,9 @@ document.addEventListener('change', e => {
     else if (v2 === 'quick') { el.value = ''; openQuick(Live.view.side, true); }
     else if (v2 === 'none') Live.act('lineup', {kind: 'none', name: 'Untracked'}); }
   if (ch === 'deckowner') deckDraft.owner = el.value;
-  if (ch === 'tourney') { M.tid = el.value; persistLive(); }
+  if (ch === 'tourney') { M.tid = el.value; M.pair = ''; persistLive(); }
+  if (ch === 'tfmt') { const f = el.value; $('#tfmtopts').style.display = f === 'tag' ? 'none' : ''; $('#tcutw').style.display = f === 'swisscut' ? '' : 'none'; $('#tswiss').closest('label').style.display = f === 'elim' ? 'none' : ''; }
+  if (ch === 'tpl') { const t = S.tourneys.find(x => x.id === tSel); if (!t) return; let pl = [...(t.players || [])]; pl = el.checked ? [...pl, el.dataset.v] : pl.filter(p => p !== el.dataset.v); Store.put('tourney_' + t.id, {...t, players: [...new Set(pl)]}); tPlayersSheet(S.tourneys.find(x => x.id === tSel)); render(); }
   if (ch === 'pickall') { pickAll = el.checked; setSheet(pickerBody()); }
   if (ch === 'bulkpick') { if (bulk[i]) bulk[i].pid = el.value; }
   if (ch === 'ownedonly') { ownedOnly = el.checked; render(); }
@@ -2502,5 +2834,6 @@ routeFromHash();
 refreshLocalClips().then(() => { if (view === 'clips') render(true); });
 Store.init();
 if (Live.on) Live.poll();
+if (LT.on) LT.poll();
 try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
 try { navigator.storage?.persist?.(); } catch {}
