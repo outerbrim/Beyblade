@@ -21,6 +21,10 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
   - Each player picks their deck and sets their order, and picks a new one every 3 rounds, on their own phone. The server never sends one phone the other's order, only each bey as it's played.
   - Either phone can score. Both update every second or two, and if both phones tap the same point at once it only counts once.
   - When it ends, the match is saved to both players' accounts, with each player linked to the other by Discord.
+- **Stadiums**
+  - Tap the stadium on the scorer to choose one: 4 Takara Tomy and 11 Hasbro stadiums from the Beyblade Wiki, plus "Other". There's a Hasbro / Takara Tomy / Both filter, and the app remembers your last choice.
+  - Each match saves its stadium, including live matches and live tournaments (the organiser's stadium).
+  - Insights has a Stadiums table (matches, win rate, average points, Xtreme share), and a filter that narrows every stat to one stadium.
 - **Camera**
   - Live preview inside the app, with a frame-rate picker based on what your camera supports.
   - Recording can start on the countdown and stops automatically when the match ends. The clip is saved with the date, players and score.

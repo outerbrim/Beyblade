@@ -649,3 +649,11 @@ tr.dropped td{color:var(--muted)}
 .ltp img,.ltav{width:28px;height:28px;border-radius:50%;flex:none}
 .ltav{display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--display);font-weight:700}
 .ltp.dropped{opacity:.55}
+
+/* ===== stadium ===== */
+.stchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:3px 10px 3px 8px;font:inherit;font-weight:600;cursor:pointer;vertical-align:middle}
+.stchip svg{width:16px;height:16px;color:var(--accent)}
+.stchip:disabled{opacity:.6;cursor:default}
+.stsheet .citem{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.stsheet .citem .t{display:flex;flex-direction:column;gap:2px}
+tr.sel td{background:var(--accent-soft)}

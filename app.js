@@ -1,4 +1,4 @@
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 /* ================= PARTS DATABASE (Takara Tomy Beyblade X) =================
    Sets, blades and parts checked against the Beyblade Wiki product lists (Takara Tomy and Hasbro), Dec 2026. */
 const BLADES = [
@@ -62,6 +62,25 @@ const BITS = [
  ["UF", "Under Flat", "A"],["C", "Cyclone", ""],["J", "Jolt", ""],["K", "Kick", ""],["V", "Vortex", ""],["W", "Wedge", ""],["LO", "Low Orb", "S"],["WB", "Wall Ball", "S"],
  ["TK", "Trans Kick", ""],["Z", "Zap", ""],["GR", "Gear Rush", "A"],["Tr", "Turbo", ""],["FF", "Free Flat", ""],["DS", "Disk Spike", ""],["LP", "Low Point", ""],["I", "Ignition", ""],
  ["Y", "Yielding", ""],["GU", "Gear Unite", ""],["Nr", "Narrow", ""],["LC", "Low Cyclone", ""],["MT", "Metal Taper", ""],["Op", "Operate", ""],["WW", "Wall Wedge", ""],["MO", "Metal Orb", ""],
+];
+// Stadiums, from the Beyblade Wiki's "Beyblade X Stadiums" category (Dec 2026): [id, name, brand, product code, note]
+const STADIUMS = [
+ ['xtreme', 'Xtreme Stadium', 'takara', 'BX-10', 'The standard tournament stadium. Also comes in Start Dash and Battle Entry sets.'],
+ ['wide', 'Wide Xtreme Stadium', 'takara', 'BX-32', 'Larger version of the Xtreme Stadium.'],
+ ['double', 'Double Xtreme Stadium', 'takara', 'BX-37', 'Two Xtreme Lines, from the Double Xtreme Stadium Set.'],
+ ['infinity', 'Infinity Stadium', 'takara', 'BX-46', 'From the Battle Entry Set Infinity.'],
+ ['h-tournament', 'Tournament Beystadium', 'hasbro', 'G0318', 'Hasbro\'s release of the Xtreme Stadium.'],
+ ['h-xtreme', 'Xtreme Beystadium', 'hasbro', 'F9588', 'From the Xtreme Battle Set.'],
+ ['h-2024', 'Beystadium (2024)', 'hasbro', 'F9578', 'The basic Hasbro stadium.'],
+ ['h-2026', 'Beystadium (2026)', 'hasbro', 'G1546', 'The 2026 basic Hasbro stadium.'],
+ ['h-wide', 'Wide Beystadium', 'hasbro', 'G1863', 'Hasbro\'s release of the Wide Xtreme Stadium.'],
+ ['h-double', 'Double Xtreme Motorized Beystadium', 'hasbro', 'G1864', 'Hasbro\'s release of the Double Xtreme Stadium.'],
+ ['h-clash', 'Clash & Carry Beystadium', 'hasbro', 'G0841', 'Foldable, portable square stadium.'],
+ ['h-drop', 'Drop Attack Beystadium', 'hasbro', 'G0842', 'From the Drop Attack Battle Set.'],
+ ['h-sneak', 'Sneak Attack Beystadium', 'hasbro', 'G1940', 'From the Sneak Attack Battle Set.'],
+ ['h-infinity', 'Infinity Rail Battle Set Beystadium', 'hasbro', 'G3745', 'Hasbro\'s version of the Infinity Stadium.'],
+ ['h-chaos', 'Chaos Clash Beystadium', 'hasbro', 'G4701', ''],
+ ['other', 'Other / custom stadium', 'any', '', ''],
 ];
 // Bits with the ratchet built in, and blades with the ratchet built in
 const RB_BITS = ['bit:Tr', 'bit:Op'];
@@ -441,6 +460,7 @@ const SET_ALIAS = {"BX-14~random-booster-vol-1": "BX-14~random-booster-vol-1-sha
 // Parts merged or split: old id → new id(s). Two-letter CX "assists" were really an over blade plus an assist.
 const PART_ALIAS = {"blade:bahamut-bliz": "blade:bahamut-blitz", "blade:helm-knight": "blade:knight-shield", "blade:ring-aether": "blade:heaven-s-ring", "blade:suppress-superion": "blade:siegsuperion", "blade:tread-croc": "blade:croco-tread", "assist:BK": ["over:B", "assist:K"], "assist:GV": ["over:G", "assist:V"], "assist:FE": ["over:F", "assist:E"], "assist:PO": ["over:P", "assist:O"], "assist:OW": ["over:O", "assist:W"]};
 
+const stadiumName = id => STADIUMS.find(x => x[0] === id)?.[1] || '';
 /* ================= UTIL ================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -544,7 +564,7 @@ function icon(pid, sz) {
 }
 
 /* ================= STATE + SYNC ================= */
-const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', brand: 'hasbro', beyOrder: 'cycle', hideOrders: true, allowCombo: false, camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
+const DEFAULT_SETTINGS = {pointsToWin: 4, faultLimit: 2, sound: true, mode: 'casual', lastP: ['', ''], naming: 'hasbro', brand: 'hasbro', stadium: '', stadiumBrand: '', beyOrder: 'cycle', hideOrders: true, allowCombo: false, camFps: 60, recOn321: false, me: '', swapSides: false, rival: ['', ''], personalOnly: false, showRandom: true, randomAny: false, colors: ['blue', 'red'], setsOn: false, setsToWin: 2, fixedRatchet: []};
 let S = {};
 const CFG = window.BEYX_CONFIG || {};
 // Sync works like the X-Wing dashboard: Netlify functions sign in with Discord and keep each saved item
@@ -764,6 +784,7 @@ function confirmSheet(title, msg, yesLabel, onYes) {
 let pendingConfirm = null;
 
 const I = {
+  stadium: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6"/><ellipse cx="12" cy="12" rx="4" ry="2.5"/><path d="M3 12v2c0 3.3 4 6 9 6s9-2.7 9-6v-2"/></svg>',
   score: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>',
   build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>',
   coll: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
@@ -873,8 +894,18 @@ function freshMatch() {
   if (s.me && player(s.me)) { const opp = pp.find(id => id && id !== s.me) || ''; pp = [s.me, opp]; }
   M = {id: uid(), sets: s.setsOn ? Math.max(2, s.setsToWin || 2) : 1, mode: s.mode || 'casual', p: pp, deck: ['', ''], combo: ['', ''],
        lu: [emptyLU(), emptyLU()], om: ['cycle', 'fixed', 'pick'].includes(s.beyOrder) ? s.beyOrder : 'cycle', hide: s.hideOrders !== false,
-       rounds: [], tid: '', started: Date.now(), done: false, ptw: s.pointsToWin, fl: s.faultLimit};
+       stadium: s.stadium || '', rounds: [], tid: '', started: Date.now(), done: false, ptw: s.pointsToWin, fl: s.faultLimit};
   persistLive();
+}
+// Stadium picker: Hasbro / Takara Tomy filter (defaults to your Collection brand), choice remembered for next time
+function stadiumSheet(forLive) {
+  const b = S.settings.stadiumBrand || (S.settings.brand === 'takara' ? 'takara' : S.settings.brand === 'all' ? 'all' : 'hasbro');
+  const cur = forLive ? (Live.view?.set.stadium || '') : (M?.stadium || '');
+  const list = STADIUMS.filter(x => b === 'all' || x[2] === b || x[2] === 'any');
+  openSheet('Stadium', `<div class="stsheet" style="display:flex;flex-direction:column;gap:10px">
+    <div class="seg" role="group" aria-label="Brand">${[['hasbro', 'Hasbro'], ['takara', 'Takara Tomy'], ['all', 'Both']].map(([k, l]) => `<button data-a="stbrand" data-v="${k}" data-i="${forLive ? 1 : 0}" aria-pressed="${b === k}">${l}</button>`).join('')}</div>
+    <div class="clist">${list.map(x => `<button class="citem pickable${cur === x[0] ? ' sel' : ''}" data-a="stpick" data-v="${x[0]}" data-i="${forLive ? 1 : 0}"><div class="t"><b>${esc(x[1])}</b><small class="muted">${[x[3], x[4]].filter(Boolean).map(esc).join(' · ')}</small></div>${cur === x[0] ? '<span class="chip on">In use</span>' : ''}</button>`).join('')}</div>
+    ${cur ? `<button class="btn ghost" data-a="stpick" data-v="" data-i="${forLive ? 1 : 0}">Don't record a stadium</button>` : ''}</div>`);
 }
 // Start a new match with the same players' lineups (decks kept, orders cleared)
 function freshFrom(keep, withPlayers) {
@@ -883,6 +914,7 @@ function freshFrom(keep, withPlayers) {
   if (withPlayers && keep.p) M.p = [...keep.p];
   M.tid = keep.pair ? '' : keep.tid; // a tournament pairing doesn't carry over to the next match
   M.ltp = null;
+  if (keep.stadium !== undefined) M.stadium = keep.stadium;
   M.lu = (keep.lu || [emptyLU(), emptyLU()]).map(l => ({...emptyLU(), kind: l.kind, deck: l.deck, name: l.name, combos: [...(l.combos || [])]}));
   syncDeckField(); persistLive();
 }
@@ -1078,7 +1110,7 @@ const Live = {
   async start() {
     if (!Store.user) return toast('Sign in with Discord first');
     const s = S.settings;
-    const r = await this.call('POST', {op: 'create', set: {ptw: s.pointsToWin, fl: s.faultLimit, sets: s.setsOn ? s.setsToWin : 1, mode: s.mode, om: s.beyOrder || 'cycle'}}).catch(() => null);
+    const r = await this.call('POST', {op: 'create', set: {ptw: s.pointsToWin, fl: s.faultLimit, sets: s.setsOn ? s.setsToWin : 1, mode: s.mode, om: s.beyOrder || 'cycle', stadium: s.stadium || ''}}).catch(() => null);
     if (!r?.ok) return toast(r?.error || 'Couldn\'t start a live match');
     this.code = r.code; LS.set('bxt-live-code', r.code); closeSheet(); this.set(r); this.poll();
   },
@@ -1140,7 +1172,7 @@ const Live = {
       const p = v.side === 0 ? [me, opp] : [opp, me];
       const sets = v.set.sets > 1;
       Store.put(id, {kind: 'match', id: id.slice(6), mode: v.set.mode, p, names: p.map(pname), deck: ['', ''], rounds: v.rounds, score: sets ? v.st.sets : v.st.score, winner: v.winner,
-        pts: v.st.pts, ...(sets ? {sets: v.set.sets, setScores: v.st.setLog} : {}), ptw: v.set.ptw, fl: v.set.fl, tid: '', live: v.code,
+        pts: v.st.pts, ...(sets ? {sets: v.set.sets, setScores: v.st.setLog} : {}), ptw: v.set.ptw, fl: v.set.fl, tid: '', live: v.code, stadium: v.set.stadium || '',
         date: v.rounds[0]?.at || Date.now(), ended: Date.now()});
       this.saved[id] = v.v; LS.set('bxt-live-saved', this.saved);
       if (!was?.done) { beep(1046, .12); setTimeout(() => beep(1318, .25), 140); }
@@ -1210,7 +1242,7 @@ function vLive() {
       <div class="tools"><button class="btn sm" data-a="lv-undo"${v.rounds.length && !waiting ? '' : ' disabled'}>${I.undo}<span>Undo</span></button><button class="btn sm ghost" data-a="lv-leave">Leave</button></div></div>
     ${waiting ? `<div class="card lvwait"><div class="eyebrow">Share this code with your opponent</div><div class="lvcode num">${esc(v.code)}</div><div class="muted">They open the app on their phone, sign in with Discord, then tap <b>Live</b> and enter the code.</div><div class="row" style="justify-content:center"><button class="btn" data-a="lv-share">Share code</button></div></div>` : ''}
     ${v.done ? `<div class="card lvdone"><h2 style="color:var(${v.winner ? '--p2' : '--p1'})">${esc(names[v.winner])} wins ${v.set.sets > 1 ? v.st.sets.join('–') : v.st.score.join('–')}</h2><div class="muted">Saved to your matches${v.players[1 - me] ? ` and ${esc(names[1 - me])}'s` : ''}.</div><div class="row" style="justify-content:center">${v.tp ? `<button class="btn primary" data-a="lt-back">Back to ${esc(v.tp.name || 'tournament')}</button>` : `<button class="btn primary" data-a="lv-rematch">Rematch</button><button class="btn" data-a="lv-leave">Finish</button>`}</div></div>` : ''}
-    <div class="target">First to <b class="num">${v.set.ptw}</b>${v.set.sets > 1 ? ` · best of ${v.set.sets * 2 - 1} sets` : ''} · <span class="num">${v.set.fl}</span> launch errors a round</div>
+    <div class="target"><button class="stchip" data-a="stadium-live"${v.rounds.length && !v.done ? ' disabled' : ''} aria-label="Stadium">${I.stadium}<span>${v.set.stadium ? esc(stadiumName(v.set.stadium)) : 'Choose stadium'}</span></button> · First to <b class="num">${v.set.ptw}</b>${v.set.sets > 1 ? ` · best of ${v.set.sets * 2 - 1} sets` : ''} · <span class="num">${v.set.fl}</span> launch errors a round</div>
     ${banner ? banner + decks : ''}
     <div class="arena">${side(0)}${side(1)}</div>
     ${banner ? '' : decks}
@@ -1283,7 +1315,7 @@ function vScore() {
        <button class="btn sm ghost" data-a="newmatch">New</button>
        <button class="btn sm" data-a="lv-open" aria-label="Live match on two phones"><span class="lvdot"></span><span>Live</span></button>
      </div></div>
-   <div class="target">${setsNeed() > 1 ? `Set <b class="num">${Math.min(st.setLog.length + 1, setsNeed() * 2 - 1)}</b> · best of ${setsNeed() * 2 - 1} · ` : ''}First to <b class="num">${M.ptw}</b> · <span class="num">${M.fl}</span> launch errors a round${M.done ? ' · <b style="color:var(--good)">Match saved</b>' : ''}</div>
+   <div class="target"><button class="stchip" data-a="stadium" aria-label="Stadium">${I.stadium}<span>${M.stadium ? esc(stadiumName(M.stadium)) : 'Choose stadium'}</span></button> · ${setsNeed() > 1 ? `Set <b class="num">${Math.min(st.setLog.length + 1, setsNeed() * 2 - 1)}</b> · best of ${setsNeed() * 2 - 1} · ` : ''}First to <b class="num">${M.ptw}</b> · <span class="num">${M.fl}</span> launch errors a round${M.done ? ' · <b style="color:var(--good)">Match saved</b>' : ''}</div>
    ${tsel}${needDeck}${needCombo}
    ${banner ? banner + beys : ''}
    <div class="arena${S.settings.swapSides ? ' swap' : ''}">${side(0)}${side(1)}</div>
@@ -1338,7 +1370,7 @@ function finishMatch(w, st) {
   M.done = true;
   const sets = setsNeed() > 1;
   const m = {kind: 'match', id: M.id, mode: M.mode, p: M.p, names: M.p.map(pname), deck: M.deck, rounds: M.rounds, score: sets ? st.sets : st.score, winner: w,
-             pts: st.pts, ...(sets ? {sets: M.sets, setScores: st.setLog} : {}), ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', pair: M.mode === 'competitive' && M.tid ? (M.pair || '') : '', date: M.started, ended: Date.now()};
+             pts: st.pts, ...(sets ? {sets: M.sets, setScores: st.setLog} : {}), ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', pair: M.mode === 'competitive' && M.tid ? (M.pair || '') : '', stadium: M.stadium || '', date: M.started, ended: Date.now()};
   Store.put('match_' + M.id, m);
   if (M.ltp && LT.code === M.ltp.code) LT.act('report', {pair: M.ltp.pair, sa: m.score[0], sb: m.score[1]}).then(r => r?.ok && toast('Result sent to the tournament'));
   saveSettings({lastP: M.p});
@@ -1891,7 +1923,7 @@ async function handlePhoto(file) {
 }
 
 /* ================= INSIGHTS ================= */
-let insMode = 'casual', insPlayer = null, insShowAll = false;
+let insMode = 'casual', insPlayer = null, insShowAll = false, insStadium = '';
 function finishColors() { return {spin: 'var(--sta)', burst: 'var(--bal)', over: 'var(--def)', xtreme: 'var(--atk)', penalty: 'var(--unk)'}; }
 function rivalPair() {
   const r = S.settings.rival || ['', ''];
@@ -1931,7 +1963,19 @@ function vInsights() {
   const personal = S.settings.personalOnly && player(S.settings.me);
   if (personal) insPlayer = S.settings.me;
   if (insPlayer === null) insPlayer = player(S.settings.me) ? S.settings.me : '';
-  const ms = S.matches.filter(m => m.mode === insMode && (!insPlayer || m.p.includes(insPlayer)));
+  const msAll = S.matches.filter(m => m.mode === insMode && (!insPlayer || m.p.includes(insPlayer)));
+  const stKey = m => m.stadium || '-'; // '-' = no stadium recorded
+  const usedSt = [...new Set(msAll.map(stKey))];
+  if (insStadium && !usedSt.includes(insStadium)) insStadium = '';
+  const ms = msAll.filter(m => !insStadium || stKey(m) === insStadium);
+  // per-stadium table (always over every stadium, so they can be compared)
+  const stRows = {};
+  for (const m of msAll) {
+    const k = stKey(m), o = stRows[k] = stRows[k] || {k, m: 0, w: 0, pts: 0, x: 0, scored: 0};
+    o.m++; const i = insPlayer ? m.p.indexOf(insPlayer) : -1; if (i >= 0 && m.winner === i) o.w++;
+    const sc = m.pts || m.score; o.pts += sc[0] + sc[1];
+    for (const r of m.rounds || []) { if (r.t === 'fault' || r.t === 'minus') continue; if (i >= 0 && r.s !== i) continue; o.scored += r.pts; if (r.t === 'xtreme') o.x += r.pts; }
+  }
   const pRows = {}, fin = {spin: 0, burst: 0, over: 0, xtreme: 0, penalty: 0}, cRows = {}, partRows = {};
   let rounds = 0;
   for (const m of ms) {
@@ -1961,10 +2005,14 @@ function vInsights() {
   const partTable = (cat, title) => { const rows = partBy(cat); return `<div class="card"><h3 style="margin-bottom:8px">${title}</h3>${rows.length ? rows.map(x => `<div class="row" style="flex-wrap:nowrap;padding:5px 0">${icon(x.pid, 30)}<span style="flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pn(x.pid))}</span><span class="muted num" style="font-size:.82rem">${x.w}–${x.l}</span><b class="num" style="width:44px;text-align:right">${pct(x.w, x.w + x.l)}%</b></div>`).join('') : '<div class="muted" style="font-size:.88rem">Needs at least 2 tagged rounds.</div>'}</div>`; };
   return `<div class="head"><div><div class="eyebrow">Insights</div><h1>${insMode === 'competitive' ? 'Competitive' : 'Casual'} stats</h1></div>
      <div class="row">${personal ? `<span class="chip on">${esc(pname(S.settings.me))}'s stats</span>` : player(S.settings.me) ? `<div class="seg" role="group" aria-label="Whose stats"><button data-a="insme" data-v="${S.settings.me}" aria-pressed="${insPlayer === S.settings.me}">Personal</button><button data-a="insme" data-v="" aria-pressed="${!insPlayer}">Everyone</button></div>` : ''}${personal ? '' : `<select id="insp" data-ch="insplayer" aria-label="Player"><option value="">All players</option>${S.players.map(p => `<option value="${p.id}"${p.id === insPlayer ? ' selected' : ''}>${esc(p.name)}${p.id === S.settings.me ? ' (you)' : ''}</option>`).join('')}</select>`}
+     ${usedSt.length > 1 || insStadium ? `<select data-ch="insstadium" aria-label="Stadium"><option value="">All stadiums</option>${usedSt.map(k => `<option value="${esc(k)}"${insStadium === k ? ' selected' : ''}>${k !== '-' ? esc(stadiumName(k)) : 'No stadium recorded'}</option>`).join('')}</select>` : ''}
      <div class="seg mode" role="group"><button data-a="insmode" data-v="casual" aria-pressed="${insMode === 'casual'}">Casual</button><button data-a="insmode" data-v="competitive" aria-pressed="${insMode === 'competitive'}">Competitive</button></div></div></div>
    ${ms.length ? `
    <div class="grid g4">${tiles.map(([k, v]) => `<div class="card tile"><span class="v num">${v}</span><span class="k">${k}</span></div>`).join('')}</div>
    ${vRivalry()}
+   ${Object.keys(stRows).length > 1 || (Object.keys(stRows).length === 1 && Object.keys(stRows)[0] !== '-') ? `<div class="card"><h3 style="margin-bottom:6px">Stadiums${insPlayer ? ' · ' + esc(pname(insPlayer)) : ''}</h3><div class="tbl-wrap"><table><thead><tr><th>Stadium</th><th class="r">Matches</th>${insPlayer ? '<th>Win rate</th>' : ''}<th class="r">Avg pts / match</th><th class="r">Xtreme share</th></tr></thead><tbody>
+     ${Object.values(stRows).sort((a, b) => b.m - a.m).map(o => `<tr${insStadium === o.k ? ' class="sel"' : ''}><td><b>${o.k !== '-' ? esc(stadiumName(o.k)) : '<span class="muted">Not recorded</span>'}</b></td><td class="r num">${o.m}</td>${insPlayer ? `<td><div class="barcell"><div class="b"><i style="width:${pct(o.w, o.m)}%"></i></div><span class="num">${pct(o.w, o.m)}%</span></div></td>` : ''}<td class="r num">${(o.pts / o.m).toFixed(1)}</td><td class="r num">${o.scored ? pct(o.x, o.scored) + '%' : '—'}</td></tr>`).join('')}
+   </tbody></table></div>${insStadium ? '' : '<div class="muted" style="font-size:.8rem;margin-top:6px">Pick a stadium at the top to see every stat for just that stadium.</div>'}</div>` : ''}
    <div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="justify-content:space-between"><h3>How points were scored</h3><span class="muted num">${finTotal} pts</span></div>
      <div class="fbar">${Object.entries(fin).filter(([, v]) => v).map(([k, v]) => `<i style="width:${v / finTotal * 100}%;background:${fc[k]}" title="${k} ${v}"></i>`).join('')}</div>
      <div class="legend">${Object.entries(fin).map(([k, v]) => `<span><i style="background:${fc[k]}"></i>${k[0].toUpperCase() + k.slice(1)} <b class="num">${v}</b> <span class="num">(${pct(v, finTotal)}%)</span></span>`).join('')}</div></div>
@@ -2215,7 +2263,7 @@ const LT = {
     const local = id => { const tp = v.players.find(p => p.id === id); let p = S.players.find(x => tp.uid && x.discord === tp.uid) || S.players.find(x => x.name.toLowerCase() === tp.name.toLowerCase());
       if (!p) { p = {kind: 'player', id: uid(), name: tp.name, ...(tp.uid ? {discord: tp.uid} : {}), created: Date.now()}; Store.put('player_' + p.id, p); } return p.id; };
     const go2 = () => { ensureLU(); freshFrom(M, false); M.p = [local(pr.a), local(pr.b)]; M.mode = 'competitive'; M.tid = ''; M.pair = ''; M.ltp = {code: v.code, pair}; M.ptw = v.ptw; M.sets = 1;
-      M.om = v.om || M.om; M.lu = [emptyLU(), emptyLU()]; syncDeckField(); persistLive(); location.hash = 'score'; };
+      M.om = v.om || M.om; if (v.stadium) M.stadium = v.stadium; M.lu = [emptyLU(), emptyLU()]; syncDeckField(); persistLive(); location.hash = 'score'; };
     if (M && M.rounds.length && !M.done) confirmSheet('Score this tournament match here?', 'The match on the scorer now will be discarded.', 'Start', go2); else go2();
   }
 };
@@ -2232,7 +2280,7 @@ function vLiveTourney() {
   if (!t) return `<div><button class="btn ghost sm" data-a="opentourney" data-v="">← All tournaments</button></div><div class="empty"><h3>Connecting to live tournament ${esc(LT.code)}…</h3><button class="btn" data-a="lt-forget">Stop following</button></div>`;
   const st = t.state, f = t.format;
   const cR = Math.max(0, ...t.pairs.filter(p => p.stage === 'cut').map(p => p.round)), sR = Math.max(0, ...t.pairs.filter(p => p.stage === 'swiss').map(p => p.round));
-  const summary = [T_NAMES[f], f !== 'elim' ? (t.nSwiss ? `${t.nSwiss} Swiss rounds` : 'Swiss rounds: auto') : '', f === 'swisscut' ? `top ${t.cut} cut` : '', `first to ${t.ptw}`, `${t.players.length} players`, `run by ${t.organizer.name}`].filter(Boolean).join(' · ');
+  const summary = [T_NAMES[f], f !== 'elim' ? (t.nSwiss ? `${t.nSwiss} Swiss rounds` : 'Swiss rounds: auto') : '', f === 'swisscut' ? `top ${t.cut} cut` : '', `first to ${t.ptw}`, t.stadium ? stadiumName(t.stadium) : '', `${t.players.length} players`, `run by ${t.organizer.name}`].filter(Boolean).join(' · ');
   const mine = t.me ? t.pairs.filter(p => !pairResult(t, p) && p.b && (p.a === t.me || p.b === t.me)) : [];
   const rounds = [];
   const firstCut = t.pairs.filter(p => p.stage === 'cut' && p.round === 1).length * 2;
@@ -2619,9 +2667,17 @@ document.addEventListener('click', async e => {
       closeSheet(); render(); break; }
     case 'tclear': { const t = S.tourneys.find(x => x.id === tSel);
       confirmSheet('Clear this result?', 'The match is deleted, so the pairing can be played again.', 'Clear', () => { S.matches.filter(m => m.tid === t.id && m.pair === v).forEach(m => Store.del('match_' + m.id)); render(); }); break; }
+    // stadium
+    case 'stadium': stadiumSheet(false); break;
+    case 'stadium-live': stadiumSheet(true); break;
+    case 'stbrand': saveSettings({stadiumBrand: v}); stadiumSheet(i === 1); break;
+    case 'stpick': closeSheet(); saveSettings({stadium: v});
+      if (i === 1) Live.act('stadium', {stadium: v});
+      else { M.stadium = v; persistLive(); const sv = M.done && S.matches.find(m => m.id === M.id); if (sv) Store.put('match_' + sv.id, {...sv, stadium: v}); render(); }
+      break;
     // live tournaments
     case 'lt-new': ltNewSheet(); break;
-    case 'lt-create': LT.create({name: $('#ltname').value, format: $('#tfmt').value, nSwiss: +$('#tswiss').value || 0, cut: +$('#tcut').value || 4, ptw: +$('#tptw').value || S.settings.pointsToWin, om: S.settings.beyOrder || 'cycle', play: $('#ltplay').checked}); break;
+    case 'lt-create': LT.create({stadium: S.settings.stadium || '', name: $('#ltname').value, format: $('#tfmt').value, nSwiss: +$('#tswiss').value || 0, cut: +$('#tcut').value || 4, ptw: +$('#tptw').value || S.settings.pointsToWin, om: S.settings.beyOrder || 'cycle', play: $('#ltplay').checked}); break;
     case 'lt-join': if (!Store.user) { ltNewSheet(); break; } LT.join($('#ltcode')?.value); break;
     case 'lt-share': { const t2 = `Join my Beyblade tournament "${LT.view?.name || ''}": code ${LT.code}`; if (navigator.share) navigator.share({text: t2, url: location.origin}).catch(() => {}); else { navigator.clipboard?.writeText(LT.code); toast('Code copied'); } break; }
     case 'lt-start': LT.act('start'); break;
@@ -2705,6 +2761,7 @@ document.addEventListener('change', e => {
   if (ch === 'bulkpick') { if (bulk[i]) bulk[i].pid = el.value; }
   if (ch === 'ownedonly') { ownedOnly = el.checked; render(); }
   if (ch === 'insplayer') { insPlayer = el.value; insShowAll = false; render(); }
+  if (ch === 'insstadium') { insStadium = el.value; render(); }
   if (ch === 'sound') saveSettings({sound: el.checked});
   if (ch === 'autorec') saveSettings({recOn321: el.checked});
   if (ch === 'fixedr') { const f = new Set(S.settings.fixedRatchet || []); el.checked ? f.add(el.dataset.v) : f.delete(el.dataset.v); saveSettings({fixedRatchet: [...f]}); render(); }
