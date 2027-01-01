@@ -36,7 +36,8 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
   - Loose and custom parts.
   - Your own part photos, with bulk import and automatic white-background removal.
   - A Hasbro / Takara Tomy / Both filter, so you only see the products you buy. Anything you own always shows.
-  - **Colourways:** 268 special colours across 132 sets come from the Beyblade Wiki part pages. Examples are Kick in pink from the Brace Triceratops & Dagger Dran dual pack, and Hammer Incendio in Metal Coat: Blue from the X-treme Expansion Pack. Owning a set shows that colour in your collection: the icon is tinted, with colour dots when you own several. A part's page lists every colourway, which sets it comes in, and how many you own, with a separate photo for each colourway.
+  - **Colourways:** 830 special colours across 303 sets. Names come from the Beyblade Wiki where it has them, like Metal Coat: Blue. The rest were found by comparing each set's photo with the part's standard release. Dagger Dran, for example, comes in Purple (Random Booster Vol. 8), Orange (Vol. 3) and more. Owning a set shows that colour in your collection: its photo or a tinted icon, plus colour dots when you own several. A part's page lists every colourway, including the standard colour (like "Standard · Blue"), which sets it comes in, and how many you own.
+  - **Choosing the picture:** when you own a part in several colours, tap **Use as picture** next to any colourway on its page. That colour then shows across the app, in Collection, combos, decks and the scorer. Tap it again to go back to automatic, which is the colour you own most of. The choice syncs between your devices.
   - Attack/Defence/Stamina/Balance tags.
 - **Insights**
   - Casual and competitive kept separate.
@@ -155,11 +156,13 @@ Open your Pages address and add it to your home screen. It then opens full-scree
 - White backgrounds are removed automatically, or later with **Remove white backgrounds**.
 
 ### Photos already in the app
-`part-photos.json` ships with 391 photos, so everyone sees them straight away:
-- **370 from the [BEYBLADE X database](https://beyblade.phstudy.org)**, matched to this app's parts: a standard photo for almost every blade, over blade, assist blade, ratchet and bit, plus 107 colourway photos, like Kick in pink or Hammer Incendio in Metal Coat: Blue. The credit shows under Collection → Parts and on part pages.
-- **21 of the owner's own photos**, where the site has no picture.
+Two files ship with 724 photos, so everyone sees them straight away:
+- **`part-photos.json` (about 5 MB):** a standard photo for almost every blade, over blade, assist blade, ratchet and bit. 263 are from the [BEYBLADE X database](https://beyblade.phstudy.org), and 21 are the owner's own photos where the site has none. This file loads first.
+- **`part-photos-colours.json` (about 6 MB):** 440 colourway photos, like Dagger Dran in purple from Random Booster Vol. 8, Kick in pink from the dual pack, or Hammer Incendio in Metal Coat: Blue. This file loads straight after.
 
-Only Tricera Spiky has no photo yet. Some newer CX blades (Dran Arc, Valkyrie Volt, Tiga Rage, Hornet Fort, the Eva blades and Drake Brave) only have a limited-release picture on the site, so their photo shows that release's colour. To add or replace photos, follow the steps here. The export keeps everything already published and adds your changes.
+The credit shows under Collection → Parts and on part pages. Only Tricera Spiky has no photo. Some newer CX blades only have a limited-release picture on the site, so their photo shows that release's colour.
+
+**Exporting later:** **Export photos for the app** writes everything, standard and colourway photos, into one `part-photos.json`. Upload that, and either keep `part-photos-colours.json` or delete it. Both work.
 
 ### 2. Publish them for everyone (do this last)
 Once your photos are in, publish them in one go:
