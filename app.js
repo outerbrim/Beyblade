@@ -1,4 +1,4 @@
-const APP_VERSION = 21;
+const APP_VERSION = 23;
 /* ================= PARTS DATABASE (Takara Tomy Beyblade X) =================
    Sets, blades and parts checked against the Beyblade Wiki product lists (Takara Tomy and Hasbro), Dec 2026. */
 const BLADES = [
@@ -595,11 +595,12 @@ function partSVG(p) {
 }
 // Part photos published with the app (part-photos.json next to index.html), seen by everyone.
 // A player's own photos (S.photos) take priority over these.
-let APP_PHOTOS = {};
+let APP_PHOTOS = {}, APP_PHOTO_CREDIT = '';
 fetch('part-photos.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || typeof j.photos !== 'object') return;
   const out = {}; for (const [pid, src] of Object.entries(j.photos)) if (typeof src === 'string' && /^data:image\/(webp|png|jpeg);base64,/.test(src)) out[pid.includes('@') ? canonPid(pid.split('@')[0]) + '@' + pid.split('@')[1] : canonPid(pid)] = src;
-  APP_PHOTOS = out; if (typeof render === 'function' && S.settings) render(true);
+  APP_PHOTOS = out; APP_PHOTO_CREDIT = typeof j.credit === 'string' && /^https:\/\//.test(j.credit) ? j.credit : '';
+  if (typeof render === 'function' && S.settings) render(true);
 }).catch(() => {});
 // colour: a colourway name (see PART_COLOURS). Its own photo is used if there is one; otherwise the standard
 // photo with a colour dot, or the drawn icon tinted to that colour.
@@ -1143,7 +1144,9 @@ function lockOrder() {
 const Blader = {
   async call(method, body) {
     const r = await fetch('/api/blader', {method, headers: {...(Store.token ? {Authorization: 'Bearer ' + Store.token} : {}), ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined});
-    const j = await r.json().catch(() => ({error: 'Server error (' + r.status + ')'}));
+    const j = await r.json().catch(() => ({error: r.status === 404 || r.status === 405
+      ? 'Blader accounts aren\'t switched on for this site yet: the file netlify/functions/blader.mjs is missing from the latest deploy. Upload it to GitHub and let Netlify redeploy.'
+      : 'Server error (' + r.status + ')'}));
     return {ok: r.ok, status: r.status, ...j};
   },
   async create(name) {
@@ -1306,7 +1309,7 @@ const Live = {
       const p = v.side === 0 ? [me, opp] : [opp, me];
       const sets = v.set.sets > 1;
       Store.put(id, {kind: 'match', id: id.slice(6), mode: v.set.mode, p, names: p.map(pname), deck: ['', ''], rounds: v.rounds, score: sets ? v.st.sets : v.st.score, winner: v.winner,
-        pts: v.st.pts, ...(sets ? {sets: v.set.sets, setScores: v.st.setLog} : {}), ptw: v.set.ptw, fl: v.set.fl, tid: '', live: v.code, stadium: v.set.stadium || '',
+        pts: v.st.pts, ...(sets ? {sets: v.set.sets, setScores: v.st.setLog} : {}), ptw: v.set.ptw, fl: v.set.fl, tid: '', live: v.code, stadium: v.set.stadium || '', lk: v.lu.map(l => l.kind || ''),
         date: v.rounds[0]?.at || Date.now(), ended: Date.now()});
       this.saved[id] = v.v; LS.set('bxt-live-saved', this.saved);
       if (!was?.done) { beep(1046, .12); setTimeout(() => beep(1318, .25), 140); }
@@ -1446,7 +1449,7 @@ function vScore() {
      <div class="tools">
        <button class="btn sm" data-a="record" style="color:var(--p2)" aria-label="Record">${I.rec}<span>${Cam.recording ? 'Rec' : Cam.stream ? 'Camera' : 'Record'}${clips ? ` (${clips})` : ''}</span></button>
        <button class="btn sm" data-a="undo"${M.rounds.length ? '' : ' disabled'} aria-label="Undo">${I.undo}<span>Undo</span></button>
-       <button class="btn sm ghost" data-a="newmatch">New</button>
+       <button class="btn sm" data-a="newmatch">New</button>
        <button class="btn sm" data-a="lv-open" aria-label="Live match on two phones"><span class="lvdot"></span><span>Live</span></button>
      </div></div>
    <div class="target"><button class="stchip" data-a="stadium" aria-label="Stadium">${I.stadium}<span>${M.stadium ? esc(stadiumName(M.stadium)) : 'Choose stadium'}</span></button> · ${setsNeed() > 1 ? `Set <b class="num">${Math.min(st.setLog.length + 1, setsNeed() * 2 - 1)}</b> · best of ${setsNeed() * 2 - 1} · ` : ''}First to <b class="num">${M.ptw}</b> · <span class="num">${M.fl}</span> launch errors a round${M.done ? ' · <b style="color:var(--good)">Match saved</b>' : ''}</div>
@@ -1504,7 +1507,7 @@ function finishMatch(w, st) {
   M.done = true;
   const sets = setsNeed() > 1;
   const m = {kind: 'match', id: M.id, mode: M.mode, p: M.p, names: M.p.map(pname), deck: M.deck, rounds: M.rounds, score: sets ? st.sets : st.score, winner: w,
-             pts: st.pts, ...(sets ? {sets: M.sets, setScores: st.setLog} : {}), ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', pair: M.mode === 'competitive' && M.tid ? (M.pair || '') : '', stadium: M.stadium || '', date: M.started, ended: Date.now()};
+             pts: st.pts, lk: (M.lu || []).map(l => l.kind || ''), ...(sets ? {sets: M.sets, setScores: st.setLog} : {}), ptw: M.ptw, fl: M.fl, tid: M.mode === 'competitive' ? (M.tid || '') : '', pair: M.mode === 'competitive' && M.tid ? (M.pair || '') : '', stadium: M.stadium || '', date: M.started, ended: Date.now()};
   Store.put('match_' + M.id, m);
   if (M.ltp && LT.code === M.ltp.code) LT.act('report', {pair: M.ltp.pair, sa: m.score[0], sb: m.score[1]}).then(r => r?.ok && toast('Result sent to the tournament'));
   saveSettings({lastP: M.p});
@@ -1655,7 +1658,7 @@ function vCombos() {
   const name = draft.blade ? comboLabel(draft) : 'New combo';
   const list = S.combos.length ? `<div class="clist">${S.combos.map(c => {
       const st = comboStats()[c.id];
-      return `<div class="citem"><button class="citap" data-a="combostats" data-v="${c.id}" aria-label="Ratings for ${esc(comboLabel(c))}"><div class="icons">${comboParts(c).map(p => icon(p)).join('')}</div><div class="t"><b>${esc(comboLabel(c))}</b><small>${st ? `${st.w}–${st.l} rounds · ${pct(st.w, st.w + st.l)}% win` : 'Not battled yet'}${ownWarn(c)}</small></div></button>
+      return `<div class="citem"><button class="citap" data-a="combostats" data-v="${c.id}" aria-label="Ratings for ${esc(comboLabel(c))}"><div class="icons">${comboParts(c).map(p => icon(p)).join('')}</div><div class="t"><b>${esc(comboLabel(c))}</b><small>${st ? `${st.w}–${st.l} rounds · ${pct(st.w, st.w + st.l)}% win${st.dw + st.dl && st.sw + st.sl ? ` · in a deck ${st.dw}–${st.dl}` : ''}` : 'Not battled yet'}${ownWarn(c)}</small></div></button>
         <button class="btn sm" data-a="editcombo" data-v="${c.id}">Edit</button><button class="btn sm ghost danger" data-a="delcombo" data-v="${c.id}" aria-label="Delete combo">${I.trash}</button></div>`; }).join('')}</div>`
     : `<div class="empty"><h3>No combos yet</h3>Pick a blade, ratchet and bit above, then save.</div>`;
   return `<div class="card" style="display:flex;flex-direction:column;gap:14px">
@@ -1684,10 +1687,17 @@ function pickerBody() {
       : `<div class="empty"><h3>None in your collection</h3>Add expansions under Collection, or turn on “Show every part”.</div>`}`;
 }
 let comboStatsCache = null, comboStatsKey = null;
+// How a player's beys were played in a match: 'deck' (a saved or Quick deck), 'single' (one combo) or 'none'.
+// Matches from before this was recorded: a deck on the match means deck, otherwise single.
+function beyKind(m, i) {
+  const k = m.lk?.[i];
+  if (k) return k === 'deck' || k === 'quick' ? 'deck' : k === 'none' ? 'none' : 'single';
+  return m.deck?.[i] ? 'deck' : 'single';
+}
 function comboStats() {
   if (comboStatsKey === S.matches) return comboStatsCache;
   const r = {};
-  for (const m of S.matches) for (const rd of m.rounds) { if (!rd.c || rd.t === 'fault') continue; rd.c.forEach((c, i) => { if (!c) return; const o = r[c.id] = r[c.id] || {w: 0, l: 0}; rd.s === i ? o.w++ : o.l++; }); }
+  for (const m of S.matches) for (const rd of m.rounds) { if (!rd.c || rd.t === 'fault' || rd.t === 'minus') continue; rd.c.forEach((c, i) => { if (!c) return; const o = r[c.id] = r[c.id] || {w: 0, l: 0, dw: 0, dl: 0, sw: 0, sl: 0}; const d = beyKind(m, i) === 'deck'; if (rd.s === i) { o.w++; d ? o.dw++ : o.sw++; } else { o.l++; d ? o.dl++ : o.sl++; } }); }
   comboStatsKey = S.matches; return comboStatsCache = r;
 }
 function vDecks() {
@@ -1769,7 +1779,7 @@ function comboSheet(c, title) {
     <div class="rating"><div class="row" style="justify-content:space-between"><h3>${esc(comboLabel(c))}</h3>${c.blade && P[c.blade]?.type ? `<span class="tag ty t-${P[c.blade].type}">${TYPE_LABEL[P[c.blade].type]}</span>` : ''}</div>
       ${bar('A', R.A)}${bar('D', R.D)}${bar('S', R.S)}${bar('R', R.R)}${R.X ? bar('X', R.X) : ''}${R.H ? `<div class="sbarrow"><span class="sk">Height</span><span class="sb"><i class="k-H" style="width:${R.H}%"></i></span><b class="num">${R.H}</b></div>` : ''}
       <div class="muted" style="font-size:.8rem">Overall rating combines each part's stats. Parts marked "Estimated" use their type until you add the numbers from the box.</div></div>
-    ${st || syn.r || syn.t ? `<div class="note" style="display:flex;flex-direction:column;gap:4px">${st ? `<span><b>Your results:</b> ${st.w}–${st.l} rounds (${pct(st.w, st.w + st.l)}% won)</span>` : ''}
+    ${st || syn.r || syn.t ? `<div class="note" style="display:flex;flex-direction:column;gap:4px">${st ? `<span><b>Your results:</b> ${st.w}–${st.l} rounds (${pct(st.w, st.w + st.l)}% won)</span>${st.dw + st.dl ? `<span>In a deck: ${st.dw}–${st.dl} (${pct(st.dw, st.dw + st.dl)}%)</span>` : ''}${st.sw + st.sl ? `<span>On its own: ${st.sw}–${st.sl} (${pct(st.sw, st.sw + st.sl)}%)</span>` : ''}` : ''}
       ${syn.r ? `<span>Best ratchet with ${esc(pn(c.blade))}: <b>${esc(pn(syn.r[0]))}</b> (${syn.r[1].w}/${syn.r[1].n} rounds)</span>` : ''}${syn.t ? `<span>Best bit with ${esc(pn(c.blade))}: <b>${esc(pn(syn.t[0]))}</b> (${syn.t[1].w}/${syn.t[1].n} rounds)</span>` : ''}</div>` : ''}
     <div class="partstats">${parts.map(pid => { const p = P[pid], ps = partStats(pid);
       return `<div class="pstat"><div class="row" style="flex-wrap:nowrap;gap:10px">${icon(pid, 56)}<div style="min-width:0;flex:1"><div class="eyebrow">${CAT_LABEL[p.cat]}</div><b>${esc(dn(p))}</b><div>${tags(p)}</div></div><span class="srcchip ${ps.src}">${srcNote(ps.src)}</span></div>
@@ -1905,7 +1915,7 @@ function vParts() {
      ${partCat === 'blade' ? `<div class="legend"><span><i style="background:var(--atk)"></i>Attack</span><span><i style="background:var(--def)"></i>Defence</span><span><i style="background:var(--sta)"></i>Stamina</span><span><i style="background:var(--bal)"></i>Balance</span><span><i style="background:var(--unk)"></i>Type not set</span></div>` : ''}
      ${list.length ? `<div class="pgrid">${list.map(p => { const oc = S.counts[p.id] ? ownedColourways(p.id) : {}; const fc = S.counts[p.id] ? featuredColour(p.id) : STD; const many = Object.keys(oc).length > 1;
        return `<button class="ptile${S.counts[p.id] ? '' : ' off'}" data-a="partdetail" data-v="${p.id}">${S.counts[p.id] ? `<span class="cnt">${S.counts[p.id]}</span>` : ''}${icon(p.id, 0, fc)}<span class="nm">${esc(dn(p))}</span>${fc !== STD || many ? `<span class="cways">${Object.keys(oc).map(c => `<i style="background:${colourHex(c) || (c === STD ? 'var(--line)' : 'var(--accent)')}" title="${esc(c)} ×${oc[c]}"></i>`).join('')}<small>${esc(many ? Object.keys(oc).length + ' colours' : fc)}</small></span>` : ''}${tags(p)}</button>`; }).join('')}</div>`
-       : partKind === 'replica' ? `<div class="empty"><h3>No replica ${CAT_LABEL[partCat].toLowerCase()}s yet</h3>Add one with Custom part and choose the official part it copies.</div>` : `<div class="empty"><h3>Nothing owned here yet</h3>Add sets you've bought, or tap any part to add it as a loose part.</div>`}`;
+       : partKind === 'replica' ? `<div class="empty"><h3>No replica ${CAT_LABEL[partCat].toLowerCase()}s yet</h3>Add one with Custom part and choose the official part it copies.</div>` : `<div class="empty"><h3>Nothing owned here yet</h3>Add sets you've bought, or tap any part to add it as a loose part.</div>`}${photoCredit(false)}`;
 }
 function cpFields(cat) {
   const offi = Object.values(P).filter(p => p.cat === cat && !p.custom).sort((a, b) => dn(a).localeCompare(dn(b), undefined, {numeric: true}));
@@ -1932,8 +1942,14 @@ function partDetail(pid) {
         return `<div class="cwrow">${icon(pid, 52, x.label)}<div class="t"><b>${esc(x.label)}</b>${oc[x.label] ? ` <span class="chip on num">You own ${oc[x.label]}</span>` : ''}<small class="muted">${x.sets.slice(0, 4).map(s2 => esc(s2.code + ' ' + s2.name)).join(' · ')}${x.sets.length > 4 ? ` +${x.sets.length - 4} more` : ''}</small></div>
           <div class="row" style="gap:4px">${x.label === STD ? '' : `<button class="btn sm" data-a="photo" data-v="${vk}">${mine ? 'Replace photo' : 'Add photo'}</button>${mine ? `<button class="btn sm ghost danger" data-a="delphoto" data-v="${vk}" aria-label="Remove photo">${I.trash}</button>` : ''}`}</div></div>`; }).join('')}
         <div class="muted" style="font-size:.8rem">Colourways come from the Beyblade Wiki. Owning a set that has a special colour shows that colour in your collection.</div></div>`; })()}
-    ${dbLink(p)}
+    ${dbLink(p)}${!S.photos[pid] && APP_PHOTOS[pid] ? photoCredit(true) : ''}
     ${inSets.length ? `<div><div class="eyebrow" style="margin-bottom:6px">Comes in</div><div class="row" style="gap:6px">${inSets.map(s => `<span class="chip">${esc(s.code)} ${esc(s.name)}${colourOf(s.key, pid) !== STD ? ` · <b>${esc(colourOf(s.key, pid))}</b>` : ''}</span>`).join('')}</div></div>` : ''}`);
+}
+// Credit for the published part photos (set in part-photos.json)
+function photoCredit(short) {
+  if (!APP_PHOTO_CREDIT) return '';
+  const host = APP_PHOTO_CREDIT.replace(/^https:\/\//, '').replace(/\/.*$/, '');
+  return `<div class="muted credit" style="font-size:.78rem">${short ? 'Photos' : 'Part photos'}: <a href="${esc(APP_PHOTO_CREDIT)}" target="_blank" rel="noopener">${host === 'beyblade.phstudy.org' ? 'BEYBLADE X database (beyblade.phstudy.org)' : esc(host)}</a>${short ? '' : ', plus photos added in this app. Your own photos always show first.'}</div>`;
 }
 function dbLink(p) {
   if (p.custom) return '';
@@ -2084,7 +2100,9 @@ async function handlePhoto(file) {
 }
 
 /* ================= INSIGHTS ================= */
-let insMode = 'casual', insPlayer = null, insShowAll = false, insStadium = '';
+let insMode = 'casual', insPlayer = null, insShowAll = false, insStadium = '', insBeys = 'all';
+// Combo and part stats: every round, only rounds where the bey was part of a deck, or only single-combo rounds
+function insBeysSeg() { return `<div class="seg" role="group" aria-label="Which rounds">${[['all', 'All'], ['deck', 'In a deck'], ['single', 'On its own']].map(([k, l]) => `<button data-a="insbeys" data-v="${k}" aria-pressed="${insBeys === k}">${l}</button>`).join('')}</div>`; }
 function finishColors() { return {spin: 'var(--sta)', burst: 'var(--bal)', over: 'var(--def)', xtreme: 'var(--atk)', penalty: 'var(--unk)'}; }
 function rivalPair() {
   const r = S.settings.rival || ['', ''];
@@ -2147,6 +2165,7 @@ function vInsights() {
       if (r.t === 'xtreme' && pRows[m.p[r.s]]) pRows[m.p[r.s]].x++;
       (r.c || []).forEach((c, i) => {
         if (!c || (insPlayer && m.p[i] !== insPlayer)) return;
+        if (insBeys !== 'all' && beyKind(m, i) !== insBeys) return;
         const o = cRows[c.id] = cRows[c.id] || {label: c.label, w: 0, l: 0, fin: {}}; r.s === i ? (o.w++, o.fin[r.t] = (o.fin[r.t] || 0) + 1) : o.l++;
         [c.b, c.o, c.a, c.r, c.t].filter(Boolean).flatMap(canonPids).forEach(pid => { const q = partRows[pid] = partRows[pid] || {pid, w: 0, l: 0}; r.s === i ? q.w++ : q.l++; });
       });
@@ -2180,10 +2199,11 @@ function vInsights() {
    ${personal ? '' : `<div class="card"><h3 style="margin-bottom:6px">Players</h3><div class="tbl-wrap"><table><thead><tr><th>Player</th><th class="r">Played</th><th class="r">W–L</th><th>Win rate</th><th class="r">Pts for</th><th class="r">Pts against</th><th class="r">Xtremes</th></tr></thead><tbody>
      ${Object.values(pRows).sort((a, b) => pct(b.w, b.m) - pct(a.w, a.m) || b.m - a.m).map(o => `<tr><td><b>${esc(o.name)}</b></td><td class="r">${o.m}</td><td class="r">${o.w}–${o.m - o.w}</td><td><div class="barcell"><div class="b"><i style="width:${pct(o.w, o.m)}%"></i></div><span class="num">${pct(o.w, o.m)}%</span></div></td><td class="r">${o.pf}</td><td class="r">${o.pa}</td><td class="r">${o.x}</td></tr>`).join('')}
    </tbody></table></div></div>`}
-   <div class="card"><h3 style="margin-bottom:6px">Combos${insPlayer ? ' used by ' + esc(pname(insPlayer)) : ''}</h3>${combosSorted.length ? `<div class="tbl-wrap"><table><thead><tr><th>Combo</th><th class="r">Rounds</th><th class="r">Won</th><th>Round win rate</th><th>Best finish</th></tr></thead><tbody>
+   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3>Combos${insPlayer ? ' used by ' + esc(pname(insPlayer)) : ''}</h3>${insBeysSeg()}</div>${combosSorted.length ? `<div class="tbl-wrap"><table><thead><tr><th>Combo</th><th class="r">Rounds</th><th class="r">Won</th><th>Round win rate</th><th>Best finish</th></tr></thead><tbody>
      ${combosSorted.map(c => { const best = Object.entries(c.fin).sort((a, b) => b[1] - a[1])[0]; return `<tr><td><b>${esc(c.label)}</b></td><td class="r">${c.w + c.l}</td><td class="r">${c.w}</td><td><div class="barcell"><div class="b"><i style="width:${pct(c.w, c.w + c.l)}%"></i></div><span class="num">${pct(c.w, c.w + c.l)}%</span></div></td><td>${best ? `<span class="chip"><i class="tdot" style="background:${fc[best[0]]}"></i>${best[0]} ×${best[1]}</span>` : '—'}</td></tr>`; }).join('')}
    </tbody></table></div>` : '<div class="muted">Tag which bey each player used in the scorer to see combo stats.</div>'}</div>
-   <div class="grid g3">${partTable('blade', 'Best blades')}${partTable('ratchet', 'Best ratchets')}${partTable('bit', 'Best bits')}</div>
+   ${insBeys !== 'all' ? `<div class="muted" style="font-size:.84rem">Part tables below count ${insBeys === 'deck' ? 'only rounds where the bey was part of a deck' : 'only rounds played with a single combo'}. Change it with the filter on Combos.</div>` : ''}
+   <div class="grid g3">${partTable('blade', 'Best blades' + (insBeys === 'deck' ? ' in decks' : insBeys === 'single' ? ' on their own' : ''))}${partTable('ratchet', 'Best ratchets')}${partTable('bit', 'Best bits')}</div>
    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h3>Matches</h3><span class="muted" style="font-size:.82rem">Tap the bin to remove a wrongly entered match</span></div>${matchList(insShowAll ? ms : ms.slice(0, 15))}${!insShowAll && ms.length > 15 ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" data-a="insmore">Show all ${ms.length}</button></div>` : ''}</div>`
    : `${vRivalry()}<div class="empty"><h3>No ${insMode} matches${insPlayer ? ' for ' + esc(pname(insPlayer)) : ''} yet</h3>Switch the scorer to ${insMode === 'casual' ? 'Casual' : 'Competitive'} and finish a match. Stats appear here.<br><br><button class="btn primary" data-a="nav" data-v="score">Open scorer</button></div>`}`;
 }
@@ -2243,8 +2263,9 @@ function saveRounds() {
     const id = EM.draft[k], c = id ? (combo(id) ? snapCombo(combo(id)) : old[id] || null) : null;
     const cs = [...(r.c || [null, null])]; cs[i] = c; return {...r, c: cs};
   });
-  const deckIds = [...(m.deck || ['', ''])]; if (EM.fillDeck && deck(EM.fillDeck)) deckIds[i] = EM.fillDeck;
-  Store.put('match_' + m.id, {...m, rounds, deck: deckIds, edited: Date.now()});
+  const deckIds = [...(m.deck || ['', ''])], lk = [0, 1].map(j => m.lk?.[j] || (m.deck?.[j] ? 'deck' : ''));
+  if (EM.fillDeck && deck(EM.fillDeck)) { deckIds[i] = EM.fillDeck; lk[i] = 'deck'; }
+  Store.put('match_' + m.id, {...m, rounds, deck: deckIds, lk, edited: Date.now()});
   if (M && M.id === m.id) { M.rounds = rounds; persistLive(); }
   toast('Rounds saved'); EM = {...EM, draft: null}; paintEditMatch(); render();
 }
@@ -2874,6 +2895,7 @@ document.addEventListener('click', async e => {
     case 'delpart': confirmSheet('Delete custom part?', 'It will be removed from your collection.', 'Delete', () => { Store.del('part_' + slug(v)); delete P[v]; const c = {sets: {...S.coll.sets}, extra: {...S.coll.extra}}; delete c.extra[v]; saveColl(c); render(); }); break;
     // insights
     case 'insmode': insMode = v; render(); break;
+    case 'insbeys': insBeys = v; render(); break;
     case 'delmatch': { const mm = S.matches.find(x => x.id === v); const nn = mm ? (mm.names || mm.p.map(pname)) : ['', '']; confirmSheet('Delete this match?', mm ? `${nn[0]} ${mm.score[0]}–${mm.score[1]} ${nn[1]} on ${fmtDate(mm.date)} will be removed from all stats, rivalries and tournaments. Its clips are kept.` : 'It will be removed from all stats.', 'Delete match', () => { Store.del('match_' + v); render(); }); break; }
     case 'matchclips': clipMatch = v; clipFilter = 'match'; closeSheet(); location.hash = 'clips'; render(); break;
     // tourneys

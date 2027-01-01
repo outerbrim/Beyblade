@@ -41,6 +41,7 @@ It's a plain static site (HTML, CSS and JavaScript, no build step) hosted free o
 - **Insights**
   - Casual and competitive kept separate.
   - Finish-type breakdown, player table, combo round win rates, and best blades, ratchets and bits.
+- **Deck vs single stats:** each match remembers whether each bey was played in a deck or as a single combo. Older matches count as deck matches if a deck was recorded. In Insights, the Combos card has an **All / In a deck / On its own** filter, which also applies to the best blades, ratchets and bits. A combo's stats show both splits.
 - **Tournaments**
   - Formats: **Swiss**, **single elimination** and **Swiss + top cut** (top 2, 4, 8 or 16). You can also just collect tagged competitive matches.
   - **Swiss pairing:** players on the same record are paired with no rematches, and byes go to the lowest-ranked player who hasn't had one. Leave the round count on auto to get the usual number for your player count.
@@ -154,7 +155,11 @@ Open your Pages address and add it to your home screen. It then opens full-scree
 - White backgrounds are removed automatically, or later with **Remove white backgrounds**.
 
 ### Photos already in the app
-`part-photos.json` ships with 230 photos taken from the owner's backup of 31 Dec 2026 (118 blades, 55 bits, 38 ratchets and 19 assist blades), so everyone sees them straight away. Parts without one yet show the drawn icon: mainly the newest CX blades, the over blades, the Hasbro-only blades and the Metal Orb bit. To add more, follow the two steps here. The export keeps everything already published and adds your new photos.
+`part-photos.json` ships with 391 photos, so everyone sees them straight away:
+- **370 from the [BEYBLADE X database](https://beyblade.phstudy.org)**, matched to this app's parts: a standard photo for almost every blade, over blade, assist blade, ratchet and bit, plus 107 colourway photos, like Kick in pink or Hammer Incendio in Metal Coat: Blue. The credit shows under Collection → Parts and on part pages.
+- **21 of the owner's own photos**, where the site has no picture.
+
+Only Tricera Spiky has no photo yet. Some newer CX blades (Dran Arc, Valkyrie Volt, Tiga Rage, Hornet Fort, the Eva blades and Drake Brave) only have a limited-release picture on the site, so their photo shows that release's colour. To add or replace photos, follow the steps here. The export keeps everything already published and adds your changes.
 
 ### 2. Publish them for everyone (do this last)
 Once your photos are in, publish them in one go:
